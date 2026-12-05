@@ -86,7 +86,27 @@ if (process.env.SUPPORTS_LOCAL_API) {
  * @param {boolean} options.generateSessionLocally generate the session locally or let YouTube generate it (local is faster, remote is more accurate)
  * @param {?import('youtubei.js').Types.FetchFunction} options.fetchFunc optional custom fetch function
  */
+/** @type {string | undefined} */
+let accountCookie
+
+/**
+ * Refreshes the cached account cookie (Electron only, and only when the user signed in and enabled the account).
+ * The cookie is used by youtubei.js to compute the SAPISIDHASH authorization header,
+ * the actual Cookie header is attached in the main process.
+ */
+async function refreshAccountCookie() {
+  if (!process.env.IS_ELECTRON) return
+
+  try {
+    accountCookie = (await window.ftElectron.accountGetCookie()) ?? undefined
+  } catch {
+    accountCookie = undefined
+  }
+}
+
 async function createSession({ withPlayer = false, location = undefined, safetyMode = false, clientType = undefined, generateSessionLocally = true, fetchFunc = null } = {}) {
+  await refreshAccountCookie()
+
   let cache
   if (withPlayer) {
     if (process.env.IS_ELECTRON) {
@@ -103,6 +123,7 @@ async function createSession({ withPlayer = false, location = undefined, safetyM
     retrieve_innertube_config: !generateSessionLocally,
     user_agent: navigator.userAgent,
 
+    cookie: accountCookie,
     retrieve_player: !!withPlayer,
     location: location,
     enable_safety_mode: !!safetyMode,
@@ -463,6 +484,8 @@ async function getHTMLPage(url, kind) {
  * @param {(input, init) => Promise<Response>} fetchFunc
  */
 async function getWatchHTMLWatchPage(videoId, fetchFunc) {
+  await refreshAccountCookie()
+
   let htmlPage, ytConfig, initialAttestationData
 
   // eslint-disable-next-line no-unassigned-vars
@@ -568,7 +591,7 @@ function buildSessionFromYtConfig(ytConfig, fetchFunc) {
 
   return new Session(
     context, ytConfig.INNERTUBE_API_KEY, ytConfig.INNERTUBE_API_VERSION,
-    0, undefined, undefined, undefined, fetchFunc
+    0, undefined, undefined, accountCookie, fetchFunc
   )
 }
 
@@ -2742,4 +2765,18 @@ export async function getLocalClip(clipId) {
   const videoId = clipResponse?.payload?.videoId
 
   return parseVideoClipsParams(videoId, clipResponse.payload.params)
+}
+
+/**
+ * Clears the watch history of the signed in YouTube account (requires the account to be enabled).
+ */
+export async function clearLocalAccountWatchHistory() {
+  const innertube = await createInnertube()
+
+  if (!innertube.session.logged_in) {
+    throw new Error('Not signed in to a YouTube account')
+  }
+
+  const history = await innertube.getHistory()
+  await history.clearWatchHistory()
 }

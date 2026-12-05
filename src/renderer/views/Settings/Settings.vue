@@ -75,6 +75,7 @@ import DistractionSettings from '../../components/DistractionSettings/Distractio
 import ProxySettings from '../../components/ProxySettings/ProxySettings.vue'
 import SponsorBlockSettings from '../../components/SponsorBlockSettings.vue'
 import ParentalControlSettings from '../../components/ParentalControlSettings.vue'
+import AccountSettings from '../../components/AccountSettings/AccountSettings.vue'
 import ExperimentalSettings from '../../components/ExperimentalSettings/ExperimentalSettings.vue'
 import PasswordSettings from '../../components/PasswordSettings/PasswordSettings.vue'
 import PasswordDialog from '../../components/PasswordDialog/PasswordDialog.vue'
@@ -173,6 +174,11 @@ const settingsComponentsData = computed(() => {
     },
     ...(process.env.IS_ELECTRON
       ? [{
+          type: 'account',
+          title: 'YouTube Account',
+          icon: ['fas', 'user-lock'],
+          component: AccountSettings
+        }, {
           type: 'experimental',
           title: t('Settings.Experimental Settings.Experimental Settings'),
           icon: ['fas', 'flask'],

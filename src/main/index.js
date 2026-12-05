@@ -30,6 +30,7 @@ import packageDetails from '../../package.json'
 import { handleOpenInExternalPlayer } from './externalPlayer'
 import { generatePoToken } from './poTokenGenerator'
 import { isFreeTubeUrl } from './utils'
+import { finishSignIn as accountFinishSignIn, getAccountCookieHeader, getAccountStatus, importCookiesFile, setAccountEnabled, signIn as accountSignIn, signOut as accountSignOut } from './account'
 
 const brotliDecompressAsync = promisify(brotliDecompress)
 
@@ -591,10 +592,18 @@ function runApp() {
       urls: ['https://*/*', 'http://*/*'],
       types: ['xhr', 'media', 'image']
     }
-    session.defaultSession.webRequest.onBeforeSendHeaders(onBeforeSendHeadersRequestFilter, ({ requestHeaders, url, webContents }, callback) => {
+    session.defaultSession.webRequest.onBeforeSendHeaders(onBeforeSendHeadersRequestFilter, async ({ requestHeaders, url, webContents }, callback) => {
       const urlObj = new URL(url)
 
       if (url.startsWith('https://www.youtube.com/youtubei/')) {
+        const accountCookie = await getAccountCookieHeader()
+        if (accountCookie) {
+          requestHeaders.Cookie = accountCookie
+          requestHeaders['X-Youtube-Bootstrap-Logged-In'] = 'true'
+        } else {
+          requestHeaders['X-Youtube-Bootstrap-Logged-In'] = 'false'
+        }
+
         // make InnerTube requests work with the fetch function
         // InnerTube rejects requests if the referer isn't YouTube or empty
         requestHeaders.Referer = 'https://www.youtube.com/'
@@ -602,7 +611,6 @@ function runApp() {
 
         requestHeaders['Sec-Fetch-Site'] = 'same-origin'
         requestHeaders['Sec-Fetch-Mode'] = 'same-origin'
-        requestHeaders['X-Youtube-Bootstrap-Logged-In'] = 'false'
       } else if (
         url.startsWith('https://www.youtube.com/watch') ||
         (urlObj.origin === 'www.youtube.com' && urlObj.pathname === '/')
@@ -614,7 +622,11 @@ function runApp() {
         requestHeaders['Sec-Fetch-Site'] = 'none'
         requestHeaders['Sec-Fetch-User'] = '?1'
 
-        if (requestHeaders['X-Cookie']) {
+        const accountCookie = await getAccountCookieHeader()
+        if (accountCookie) {
+          requestHeaders.Cookie = accountCookie
+          delete requestHeaders['X-Cookie']
+        } else if (requestHeaders['X-Cookie']) {
           requestHeaders.Cookie = requestHeaders.Cookie
             ? requestHeaders.Cookie + ';' + requestHeaders['X-Cookie']
             : requestHeaders['X-Cookie']
@@ -1312,6 +1324,17 @@ function runApp() {
         window.webContents.send(IpcChannels.NATIVE_THEME_UPDATE, nativeTheme.shouldUseDarkColors)
       }
     })
+  })
+
+  ipcMain.handle(IpcChannels.ACCOUNT_STATUS, () => getAccountStatus())
+  ipcMain.handle(IpcChannels.ACCOUNT_SIGN_IN, () => accountSignIn())
+  ipcMain.handle(IpcChannels.ACCOUNT_FINISH_SIGN_IN, () => accountFinishSignIn())
+  ipcMain.handle(IpcChannels.ACCOUNT_IMPORT_COOKIES, (event) => importCookiesFile(BrowserWindow.fromWebContents(event.sender)))
+  ipcMain.handle(IpcChannels.ACCOUNT_SIGN_OUT, async () => { await accountSignOut(); return getAccountStatus() })
+  ipcMain.handle(IpcChannels.ACCOUNT_SET_ENABLED, async (_event, value) => { setAccountEnabled(value); return getAccountStatus() })
+  ipcMain.handle(IpcChannels.ACCOUNT_GET_COOKIE, (event) => {
+    if (!isFreeTubeUrl(event.senderFrame.url)) return null
+    return getAccountCookieHeader()
   })
 
   ipcMain.handle(IpcChannels.GENERATE_PO_TOKEN, (event, videoId, context, initialAttestationData, ytConfig) => {
