@@ -69,6 +69,14 @@ export default {
   /**
    * @returns {Promise<boolean>}
    */
+  accountStatus: () => ipcRenderer.invoke(IpcChannels.ACCOUNT_STATUS),
+  accountSignIn: () => ipcRenderer.invoke(IpcChannels.ACCOUNT_SIGN_IN),
+  accountFinishSignIn: () => ipcRenderer.invoke(IpcChannels.ACCOUNT_FINISH_SIGN_IN),
+  accountImportCookies: () => ipcRenderer.invoke(IpcChannels.ACCOUNT_IMPORT_COOKIES),
+  accountSignOut: () => ipcRenderer.invoke(IpcChannels.ACCOUNT_SIGN_OUT),
+  accountSetEnabled: (value) => ipcRenderer.invoke(IpcChannels.ACCOUNT_SET_ENABLED, value),
+  accountGetCookie: () => ipcRenderer.invoke(IpcChannels.ACCOUNT_GET_COOKIE),
+
   getReplaceHttpCache: () => {
     return ipcRenderer.invoke(IpcChannels.GET_REPLACE_HTTP_CACHE)
   },
