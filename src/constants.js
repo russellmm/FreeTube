@@ -45,6 +45,14 @@ const IpcChannels = {
 
   GENERATE_PO_TOKEN: 'generate-po-token',
 
+  ACCOUNT_STATUS: 'account-status',
+  ACCOUNT_SIGN_IN: 'account-sign-in',
+  ACCOUNT_FINISH_SIGN_IN: 'account-finish-sign-in',
+  ACCOUNT_IMPORT_COOKIES: 'account-import-cookies',
+  ACCOUNT_SIGN_OUT: 'account-sign-out',
+  ACCOUNT_SET_ENABLED: 'account-set-enabled',
+  ACCOUNT_GET_COOKIE: 'account-get-cookie',
+
   CHOOSE_DEFAULT_FOLDER: 'choose-default-folder',
   WRITE_TO_DEFAULT_FOLDER: 'write-to-default-folder',
 

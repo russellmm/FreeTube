@@ -711,6 +711,10 @@ Settings:
     Warning: These settings are experimental, they may cause crashes while enabled. Making backups is highly recommended. Use at your own risk!
     Replace HTTP Cache: Replace HTTP Cache
     Disable Hardware Acceleration: Disable Hardware Acceleration
+  Account Settings:
+    YouTube Account: YouTube Account
+    Description: Optional. Sign in so YouTube sees a valid user when loading videos. Subscriptions, history and playlists stay stored locally in this app and are never synced to your account.
+    Signed in: Signed in.
   Password Dialog:
     Password: Password
     Enter Password To Unlock: Enter password to unlock settings
