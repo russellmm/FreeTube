@@ -195,16 +195,68 @@ export async function importCookiesFile(parent) {
 // #region real browser sign in
 
 function findBrowser() {
-  const roots = [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean)
-  const relative = [
-    'Google\\Chrome\\Application\\chrome.exe',
-    'Microsoft\\Edge\\Application\\msedge.exe',
-    'BraveSoftware\\Brave-Browser\\Application\\brave.exe'
+  if (process.platform === 'win32') {
+    const roots = [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean)
+    const relative = [
+      'Google\\Chrome\\Application\\chrome.exe',
+      'Microsoft\\Edge\\Application\\msedge.exe',
+      'BraveSoftware\\Brave-Browser\\Application\\brave.exe'
+    ]
+
+    for (const rel of relative) {
+      for (const root of roots) {
+        const candidate = join(root, rel)
+        if (existsSync(candidate)) return candidate
+      }
+    }
+
+    return null
+  }
+
+  if (process.platform === 'darwin') {
+    const candidates = [
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium'
+    ]
+
+    return candidates.find(candidate => existsSync(candidate)) ?? null
+  }
+
+  const linuxCandidates = [
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/snap/bin/chromium',
+    '/usr/bin/microsoft-edge-stable',
+    '/usr/bin/microsoft-edge',
+    '/usr/bin/brave-browser',
+    '/snap/bin/brave',
+    '/usr/bin/vivaldi-stable',
+    '/usr/bin/vivaldi'
   ]
 
-  for (const rel of relative) {
-    for (const root of roots) {
-      const candidate = join(root, rel)
+  const directMatch = linuxCandidates.find(candidate => existsSync(candidate))
+  if (directMatch) return directMatch
+
+  const pathDirs = (process.env.PATH ?? '').split(':').filter(Boolean)
+  const names = [
+    'google-chrome-stable',
+    'google-chrome',
+    'chromium',
+    'chromium-browser',
+    'microsoft-edge-stable',
+    'microsoft-edge',
+    'brave-browser',
+    'vivaldi-stable',
+    'vivaldi'
+  ]
+
+  for (const name of names) {
+    for (const dir of pathDirs) {
+      const candidate = join(dir, name)
       if (existsSync(candidate)) return candidate
     }
   }
@@ -265,7 +317,7 @@ export async function signIn() {
 
   const browser = findBrowser()
   if (!browser) {
-    return { ...(await getAccountStatus()), message: 'Could not find Chrome, Edge or Brave. Use the cookies.txt import instead.' }
+    return { ...(await getAccountStatus()), message: 'Could not find Chrome, Chromium, Edge or Brave. Use the cookies.txt import instead.' }
   }
 
   const child = spawn(browser, [
