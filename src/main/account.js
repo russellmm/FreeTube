@@ -15,7 +15,6 @@ import { join } from 'path'
 
 const SIGN_IN_URL = 'https://accounts.google.com/ServiceLogin?service=youtube&continue=' +
   encodeURIComponent('https://www.youtube.com/channel_switcher?next=%2F')
-const DEBUG_PORT = 9333
 
 let enabled = false
 let loaded = false
@@ -264,33 +263,83 @@ function findBrowser() {
   return null
 }
 
-/**
- * Minimal DevTools protocol call against the browser endpoint.
- * @param {string} wsUrl
- * @param {string} method
- */
-function cdpCall(wsUrl, method) {
-  return new Promise((resolve, reject) => {
-    const ws = new WebSocket(wsUrl)
-    const timer = setTimeout(() => { ws.close(); reject(new Error('DevTools timeout')) }, 10000)
+// The sign in browser is controlled over --remote-debugging-pipe instead of a TCP port, so only this
+// process (which holds the pipe) can drive it. Chromium reads commands from fd 3 and writes replies to fd 4,
+// each message is JSON terminated by a NUL byte.
 
-    ws.addEventListener('open', () => ws.send(JSON.stringify({ id: 1, method })))
-    ws.addEventListener('message', (event) => {
-      const message = JSON.parse(event.data)
-      if (message.id === 1) {
-        clearTimeout(timer)
-        ws.close()
-        message.error ? reject(new Error(message.error.message)) : resolve(message.result)
+/** @type {import('child_process').ChildProcess | null} */
+let browserProcess = null
+let cdpNextId = 1
+/** @type {Map<number, {resolve: (value: any) => void, reject: (error: Error) => void, timer: NodeJS.Timeout}>} */
+const cdpPending = new Map()
+
+function rejectAllPending(error) {
+  for (const { reject, timer } of cdpPending.values()) {
+    clearTimeout(timer)
+    reject(error)
+  }
+  cdpPending.clear()
+}
+
+/**
+ * @param {import('stream').Readable} output
+ */
+function listenForReplies(output) {
+  let buffer = ''
+
+  output.setEncoding('utf8')
+  output.on('data', (chunk) => {
+    buffer += chunk
+
+    let end
+    while ((end = buffer.indexOf('\0')) !== -1) {
+      const raw = buffer.slice(0, end)
+      buffer = buffer.slice(end + 1)
+
+      let message
+      try {
+        message = JSON.parse(raw)
+      } catch {
+        continue
       }
-    })
-    ws.addEventListener('error', () => { clearTimeout(timer); reject(new Error('DevTools connection failed')) })
+
+      // events have no id, only replies to our commands do
+      const waiting = message.id !== undefined && cdpPending.get(message.id)
+      if (!waiting) continue
+
+      cdpPending.delete(message.id)
+      clearTimeout(waiting.timer)
+      message.error ? waiting.reject(new Error(message.error.message)) : waiting.resolve(message.result)
+    }
+  })
+}
+
+/**
+ * Minimal DevTools protocol call against the sign in browser, over its private pipe.
+ * @param {string} method
+ * @param {object} [params]
+ */
+function cdpCall(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const input = browserProcess?.stdio[3]
+    if (!input || input.destroyed) {
+      reject(new Error('The sign in browser is not running'))
+      return
+    }
+
+    const id = cdpNextId++
+    const timer = setTimeout(() => {
+      cdpPending.delete(id)
+      reject(new Error('DevTools timeout'))
+    }, 10000)
+
+    cdpPending.set(id, { resolve, reject, timer })
+    input.write(JSON.stringify({ id, method, params }) + '\0')
   })
 }
 
 async function readBrowserCookies() {
-  const response = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`)
-  const { webSocketDebuggerUrl } = await response.json()
-  const { cookies } = await cdpCall(webSocketDebuggerUrl, 'Storage.getCookies')
+  const { cookies } = await cdpCall('Storage.getCookies')
 
   return cookies
     .filter(c => isYouTubeDomain(c.domain))
@@ -298,14 +347,21 @@ async function readBrowserCookies() {
 }
 
 async function closeBrowser() {
+  const child = browserProcess
+  if (!child) return
+
   try {
-    const response = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`)
-    const { webSocketDebuggerUrl } = await response.json()
-    await cdpCall(webSocketDebuggerUrl, 'Browser.close')
+    await cdpCall('Browser.close')
   } catch {
-    // already closed
+    // already closing or closed
   }
+
+  // make sure it is gone even if it ignored Browser.close
+  setTimeout(() => {
+    if (child.exitCode === null && child.signalCode === null) child.kill()
+  }, 5000)
 }
+
 /**
  * Opens the user's real browser on the Google sign in page. The browser stays open so the user can pick the
  * Google account and YouTube channel/brand account; {@linkcode finishSignIn} captures the cookies afterwards.
@@ -322,17 +378,29 @@ export async function signIn() {
 
   const child = spawn(browser, [
     `--user-data-dir=${profilePath()}`,
-    `--remote-debugging-port=${DEBUG_PORT}`,
-    '--remote-debugging-address=127.0.0.1',
-    '--remote-allow-origins=*',
+    '--remote-debugging-pipe',
     '--no-first-run',
     '--no-default-browser-check',
     SIGN_IN_URL
-  ], { detached: false, stdio: 'ignore' })
+  ], { detached: false, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] })
 
+  browserProcess = child
   signInRunning = true
-  child.on('exit', () => { signInRunning = false })
-  child.on('error', () => { signInRunning = false })
+
+  // writes to a pipe whose browser already exited would otherwise throw an unhandled error
+  child.stdio[3].on('error', () => {})
+  child.stdio[4].on('error', () => {})
+  listenForReplies(child.stdio[4])
+
+  const onGone = () => {
+    if (browserProcess === child) {
+      browserProcess = null
+      signInRunning = false
+    }
+    rejectAllPending(new Error('The sign in browser was closed'))
+  }
+  child.on('exit', onGone)
+  child.on('error', onGone)
 
   return {
     ...(await getAccountStatus()),
