@@ -1,0 +1,158 @@
+# FreeTube YouTube Account Login: Design and Implementation
+
+As of 2026-12-08
+
+## Overview
+
+This fork of FreeTube can sign in to a YouTube/Google account, so requests to YouTube are made as a signed-in user. Everything else stays local: subscriptions, history and playlists are still stored only in FreeTube's own databases and are never synced to the account.
+
+The feature is off until you sign in. It only affects the built-in (Local) API in the desktop app. Invidious and the web build are untouched.
+
+**Why it exists:** YouTube treats signed-out clients more strictly. Sending a real account's cookies makes FreeTube's requests look like a normal signed-in YouTube session when loading videos.
+
+**Where the code lives:** branch `youtube-account-login` of [russellmm/FreeTube](https://github.com/russellmm/FreeTube/tree/youtube-account-login), on top of upstream `development`.
+
+| Commit | Date | Change |
+| --- | --- | --- |
+| `0708a2fe0` | 2026-12-08 | README section for the login feature |
+| `128747048` | 2026-12-08 | Fix channel pages crashing when signed in |
+| `0b1256e98` | 2026-12-05 | Browser discovery for Linux and macOS sign-in |
+| `86a312555` | 2026-12-05 | Optional YouTube account login (the main change) |
+
+## Using it
+
+Everything is in **Settings → YouTube Account**. There are two ways to sign in.
+
+**Sign in with Chrome / Edge** (recommended)
+
+1. Click **Sign in with Chrome / Edge**. FreeTube opens your installed browser with its own separate profile, on the Google sign-in page.
+2. Sign in, pick the Google account and the YouTube channel (brand accounts work), and check that YouTube loads.
+3. Back in FreeTube, click **Finish sign in**. FreeTube copies the youtube.com cookies and closes that browser.
+
+**Import cookies.txt** (fallback)
+
+Use this when no supported browser is found. Export your youtube.com cookies in Netscape `cookies.txt` format while signed in, then pick the file. It must contain the `SAPISID` or `__Secure-3PAPISID` cookie, or the import is refused.
+
+**Once signed in**
+
+| Control | What it does |
+| --- | --- |
+| Use account for playback and requests | Turns the account on or off without signing out. It turns on automatically after sign-in or import. |
+| Delete watch history on the YouTube account | Permanently clears the history stored on the YouTube account, after a confirmation. FreeTube's local history is not touched. |
+| Sign out | Deletes the stored cookies and the sign-in browser profile, and turns the account off. |
+
+## Architecture
+
+All account logic runs in Electron's main process. The FreeTube window only asks for status and actions over IPC, and every YouTube request picks up the cookies on its way out.
+
+![account.js hands the stored cookies to every YouTube request](images/youtube-account-login-architecture.png)
+
+Sign-in cookies come from the separate browser through its DevTools port and are saved encrypted. On each YouTube request, the request filter in `index.js` adds the Cookie header from `account.js`. The Local API also fetches the cookie over IPC, so youtubei.js can compute the `SAPISIDHASH` authorization header.
+
+## How it was added
+
+The feature touches 8 files, about 620 added lines. One new main-process module holds all the account logic; the other changes connect it to FreeTube's existing request pipeline and settings screen.
+
+| File | Change | Lines |
+| --- | --- | --- |
+| `src/main/account.js` | New. Sign-in, cookie storage, cookies.txt import, sign-out | +370 |
+| `src/renderer/components/AccountSettings/AccountSettings.vue` | New. The settings panel | +150 |
+| `src/renderer/helpers/api/local.js` | Pass the cookie to youtubei.js; history clearing; channel fix | +49 / −7 |
+| `src/main/index.js` | Add the Cookie header to YouTube requests; IPC handlers | +29 / −4 |
+| `src/constants.js` | 7 new IPC channel names | +8 |
+| `src/preload/interface.js` | Expose the 7 calls to the renderer | +8 |
+| `src/renderer/views/Settings/Settings.vue` | Register the YouTube Account section | +6 |
+| `static/locales/en-US.yaml` | Section title, description, "Signed in." | +4 |
+
+### src/main/account.js
+
+All account state lives here, in the Electron main process, so the renderer never holds the stored cookies on disk.
+
+- **Sign-in:** `signIn()` finds a Chromium-based browser and starts it with a separate `--user-data-dir` profile and `--remote-debugging-port=9333`, on Google's sign-in page for YouTube. `finishSignIn()` connects to the browser's DevTools endpoint, calls `Storage.getCookies`, keeps only youtube.com cookies, then closes the browser with `Browser.close`.
+- **Browser search:** Windows checks Chrome, Edge and Brave under Program Files and LocalAppData. macOS checks `/Applications` for Chrome, Edge, Brave and Chromium. Linux checks common paths, then `PATH`, for Chrome, Chromium, Edge, Brave and Vivaldi.
+- **Import:** `parseCookiesTxt()` reads Netscape format and keeps only youtube.com cookies.
+- **Signed-in test:** an account counts as signed in when a non-expired `SAPISID` or `__Secure-3PAPISID` cookie is present.
+- **Cookie header:** `getAccountCookieHeader()` returns the header, or `null` when the account is off. If only `__Secure-3PAPISID` exists, it is also sent as `SAPISID`, because youtubei.js looks for that name.
+
+### src/main/index.js
+
+FreeTube already rewrites headers on outgoing YouTube requests in `onBeforeSendHeaders`. The handler became `async` and now:
+
+- On `youtube.com/youtubei/` (InnerTube API) calls: sets `Cookie` to the account cookie and `X-Youtube-Bootstrap-Logged-In: true`. Before, that header was always `false`.
+- On watch-page and home-page HTML requests: uses the account cookie instead of FreeTube's usual `X-Cookie`.
+- Registers 7 IPC handlers that call into `account.js`.
+
+### src/constants.js and src/preload/interface.js
+
+Seven IPC channels: status, sign in, finish sign in, import cookies, sign out, set enabled, get cookie. The preload exposes each as `window.ftElectron.account*()`.
+
+### src/renderer/helpers/api/local.js
+
+- `refreshAccountCookie()` asks the main process for the cookie before each session is created.
+- `createSession()` passes it to youtubei.js as `cookie`, and `buildSessionFromYtConfig()` passes it to the `Session` constructor. youtubei.js uses it to compute the `SAPISIDHASH` authorization header.
+- `clearLocalAccountWatchHistory()` checks the session is logged in, then calls youtubei.js `getHistory().clearWatchHistory()`.
+
+### Settings UI
+
+`AccountSettings.vue` shows the sign-in buttons, the on/off switch, the delete-history button with a confirmation prompt, and status messages from the main process. `Settings.vue` adds it as a "YouTube Account" section with a `user-lock` icon. Only the title, description and "Signed in." are translated; the button labels are still hard-coded English.
+
+## Security and storage
+
+The stored cookies are encrypted with the operating system's secure storage, and only FreeTube's own pages can ask for them. They are full account credentials, so anyone who can run code as you could reuse them.
+
+**Files**, all in FreeTube's user data folder (`%APPDATA%\FreeTube` on Windows):
+
+| File | Contents |
+| --- | --- |
+| `account-cookies.bin` | The youtube.com cookies, encrypted with Electron `safeStorage` (DPAPI on Windows) |
+| `account.json` | Whether the account is turned on |
+| `account-browser-profile\` | The separate browser profile used for sign-in |
+
+**Safeguards in the code**
+
+- If secure storage isn't available, FreeTube refuses to save the cookies rather than writing them in plain text.
+- The IPC call that returns the cookie checks `isFreeTubeUrl()` on the calling frame, so embedded or third-party pages can't fetch it.
+- Only cookies for youtube.com and its subdomains are kept; other Google cookies from the sign-in browser are thrown away.
+- Sign-in uses its own browser profile, so it never touches your normal Chrome or Edge profile.
+
+**Things to know**
+
+- While the sign-in browser is open, its DevTools port 9333 listens on 127.0.0.1 with `--remote-allow-origins=*`. Any local program could control that browser until **Finish sign in** closes it. Don't leave it open longer than needed.
+- The browser profile folder still holds a signed-in Google session after sign-in. Sign out deletes it.
+
+## Bugs and fixes
+
+One bug has been found and fixed: channel pages crashed while signed in (commit `128747048`, 2026-12-08).
+
+**Symptom:** opening a channel's Videos tab showed `Local API Error: TypeError: Cannot read properties of undefined (reading 'modal')` and loaded nothing. Direct video links still worked.
+
+**Cause:** FreeTube found a channel's ID inside the "sign in to subscribe" popup that YouTube attaches to the Subscribe button for signed-out users. Signed in, YouTube sends a real Subscribe button with no popup, so `actions_rows[0].actions[0].on_tap.modal` hit `undefined`. Video pages never run this code, which is why they were fine.
+
+**Fix:** in `local.js`, every step of that lookup uses optional chaining (`?.`). If no ID comes out of the popup, FreeTube uses `channel.metadata.external_id`, which is present whether or not you're signed in. Tested by building the app and opening a channel while signed in.
+
+Other places that read YouTube's page layout may assume a signed-out user the same way. Any new "Cannot read properties of undefined" error that only happens while signed in is likely the same kind of bug.
+
+## Building, deploying and limitations
+
+**Build** (Windows, from the repo folder, on branch `youtube-account-login`). FreeTube uses pnpm; if it isn't installed, run it through npx:
+
+```powershell
+npx -y pnpm@latest install --frozen-lockfile
+npx -y pnpm@latest run build
+```
+
+The build takes a few minutes and writes to `build\`: the unpacked app (`win-unpacked\FreeTube.exe`), a portable exe, an installer, and zip and 7z archives. The git pre-commit hook also calls `pnpm`, so install it (`npm install -g pnpm`) before committing.
+
+**Deploy** by mirroring the unpacked app into the folder you run it from, excluding `.db` files so a subscriptions backup kept there survives:
+
+```powershell
+robocopy "build\win-unpacked" "C:\my_programs\FreeTube-Login" /MIR /XF *.db
+```
+
+**Limitations**
+
+- Local API and desktop app only. Invidious requests and the web build never carry the account.
+- Windows doesn't look for Chromium or Vivaldi, only Chrome, Edge and Brave; Linux and macOS check more browsers.
+- Button labels and status messages in the account panel are hard-coded English, not in the locale files.
+- Cookies expire. When YouTube signs the session out, the account stops counting as signed in, and you need to sign in again.
+- The branch isn't merged into `development`, so each upstream update has to be merged into `youtube-account-login` by hand.

@@ -97,6 +97,8 @@ This fork (`youtube-account-login` branch) adds optional sign-in to a YouTube/Go
 
 It's off until you sign in. It only applies to the built-in (Local) API, not Invidious, and only to the desktop (Electron) app.
 
+For how it works and how it was built into FreeTube, see [docs/youtube-account-login.md](docs/youtube-account-login.md).
+
 ### Signing in
 Open **Settings → YouTube Account** and use one of these:
 
