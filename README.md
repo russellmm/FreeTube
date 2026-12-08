@@ -17,7 +17,7 @@ Available for Windows (10 and later), Mac (macOS 13 and later) & Linux thanks to
 </p>
 
 <hr>
-<p align="center"><a href="#screenshots">Screenshots</a> &bull; <a href="#how-does-it-work">How does it work?</a> &bull; <a href="#features">Features</a> &bull; <a href="#download-links">Download Links</a> &bull; <a href="#contributing">Contributing</a> &bull; <a href="#localization">Localization</a> &bull; <a href="#contact">Contact</a> &bull; <a href="#donate">Donate</a> &bull; <a href="#license">License</a></p>
+<p align="center"><a href="#screenshots">Screenshots</a> &bull; <a href="#how-does-it-work">How does it work?</a> &bull; <a href="#features">Features</a> &bull; <a href="#youtube-account-login-this-fork">YouTube Account Login</a> &bull; <a href="#download-links">Download Links</a> &bull; <a href="#contributing">Contributing</a> &bull; <a href="#localization">Localization</a> &bull; <a href="#contact">Contact</a> &bull; <a href="#donate">Donate</a> &bull; <a href="#license">License</a></p>
 <p align="center"><a href="https://freetubeapp.io/">Website</a> &bull; <a href="https://docs.freetubeapp.io/">Documentation</a> &bull; <a href="https://docs.freetubeapp.io/faq/">FAQ</a> &bull; <a href="https://github.com/FreeTubeApp/FreeTube/discussions">Discussions</a></p>
 <hr>
 
@@ -91,6 +91,34 @@ RedirectTube, doesn’t automatically open YouTube links in FreeTube (although t
 > These extensions do not work on Linux portable builds!
 >
 > If you have issues with the extension working with FreeTube, please create an issue in this repository instead of the extension repository.
+
+## YouTube Account Login (this fork)
+This fork (`youtube-account-login` branch) adds optional sign-in to a YouTube/Google account. Signing in sends your account's cookies with requests to YouTube, so YouTube sees a signed-in user when loading videos. Your subscriptions, history and playlists stay stored locally in FreeTube and are never synced to the account.
+
+It's off until you sign in. It only applies to the built-in (Local) API, not Invidious, and only to the desktop (Electron) app.
+
+### Signing in
+Open **Settings → YouTube Account** and use one of these:
+
+* **Sign in with Chrome / Edge**: Google blocks sign-in inside embedded browsers, so FreeTube opens your installed Chrome, Edge or Brave (also Chromium on Linux and macOS) with its own separate profile, on the Google sign-in page. Sign in, pick the account or channel (brand accounts work), check that YouTube loads, then go back to FreeTube and click **Finish sign in**. FreeTube copies only the youtube.com cookies and closes that browser.
+* **Import cookies.txt**: the fallback if no supported browser is found. Export your youtube.com cookies in Netscape `cookies.txt` format while signed in to YouTube, then pick that file. It must contain the `SAPISID` (or `__Secure-3PAPISID`) cookie.
+
+### Once signed in
+* **Use account for playback and requests**: turns the account on or off without signing out.
+* **Delete watch history on the YouTube account**: permanently clears the watch history stored on the YouTube account itself (asks first). FreeTube's local history isn't affected.
+* **Sign out**: deletes the stored cookies and the sign-in browser profile, and turns the account off.
+
+The account is turned on automatically after a successful sign-in or import.
+
+### Where the data is kept
+All files are in FreeTube's user data folder (`%APPDATA%\FreeTube` on Windows):
+
+* `account-cookies.bin`: the youtube.com cookies, encrypted with the operating system's secure storage (Electron `safeStorage`)
+* `account.json`: whether the account is turned on
+* `account-browser-profile\`: the separate browser profile used for the Chrome / Edge sign-in
+
+### Known issue (fixed)
+Opening a channel page while signed in used to fail with `TypeError: Cannot read properties of undefined (reading 'modal')`. When you're signed in, YouTube sends a real Subscribe button instead of the "sign in to subscribe" popup that FreeTube read the channel ID from. FreeTube now uses the channel's own ID instead.
 
 ## Download Links
 ### Official Downloads
