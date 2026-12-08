@@ -47,7 +47,7 @@ All account logic runs in Electron's main process. The FreeTube window only asks
 
 ![account.js hands the stored cookies to every YouTube request](images/youtube-account-login-architecture.png)
 
-Sign-in cookies come from the separate browser through its DevTools port and are saved encrypted. On each YouTube request, the request filter in `index.js` adds the Cookie header from `account.js`. The Local API also fetches the cookie over IPC, so youtubei.js can compute the `SAPISIDHASH` authorization header.
+Sign-in cookies come from the separate browser through a private DevTools pipe and are saved encrypted. On each YouTube request, the request filter in `index.js` adds the Cookie header from `account.js`. The Local API also fetches the cookie over IPC, so youtubei.js can compute the `SAPISIDHASH` authorization header.
 
 ## How it was added
 
@@ -68,7 +68,7 @@ The feature touches 8 files, about 620 added lines. One new main-process module 
 
 All account state lives here, in the Electron main process, so the renderer never holds the stored cookies on disk.
 
-- **Sign-in:** `signIn()` finds a Chromium-based browser and starts it with a separate `--user-data-dir` profile and `--remote-debugging-port=9333`, on Google's sign-in page for YouTube. `finishSignIn()` connects to the browser's DevTools endpoint, calls `Storage.getCookies`, keeps only youtube.com cookies, then closes the browser with `Browser.close`.
+- **Sign-in:** `signIn()` finds a Chromium-based browser and starts it with a separate `--user-data-dir` profile and `--remote-debugging-pipe`, on Google's sign-in page for YouTube. `finishSignIn()` sends DevTools commands over that pipe: it calls `Storage.getCookies`, keeps only youtube.com cookies, then closes the browser with `Browser.close`.
 - **Browser search:** Windows checks Chrome, Edge and Brave under Program Files and LocalAppData. macOS checks `/Applications` for Chrome, Edge, Brave and Chromium. Linux checks common paths, then `PATH`, for Chrome, Chromium, Edge, Brave and Vivaldi.
 - **Import:** `parseCookiesTxt()` reads Netscape format and keeps only youtube.com cookies.
 - **Signed-in test:** an account counts as signed in when a non-expired `SAPISID` or `__Secure-3PAPISID` cookie is present.
@@ -114,15 +114,15 @@ The stored cookies are encrypted with the operating system's secure storage, and
 - The IPC call that returns the cookie checks `isFreeTubeUrl()` on the calling frame, so embedded or third-party pages can't fetch it.
 - Only cookies for youtube.com and its subdomains are kept; other Google cookies from the sign-in browser are thrown away.
 - Sign-in uses its own browser profile, so it never touches your normal Chrome or Edge profile.
+- FreeTube controls the sign-in browser through a private pipe (`--remote-debugging-pipe`) that only FreeTube holds. The browser opens no network port, so no other program or web page can connect to it.
 
 **Things to know**
 
-- While the sign-in browser is open, its DevTools port 9333 listens on 127.0.0.1 with `--remote-allow-origins=*`. Any local program could control that browser until **Finish sign in** closes it. Don't leave it open longer than needed.
 - The browser profile folder still holds a signed-in Google session after sign-in. Sign out deletes it.
 
 ## Bugs and fixes
 
-One bug has been found and fixed: channel pages crashed while signed in (commit `128747048`, 2026-12-08).
+One bug has been found and fixed: channel pages crashed while signed in (commit `128747048`, 2026-12-08). One security issue was also closed: see the DevTools port section below.
 
 **Symptom:** opening a channel's Videos tab showed `Local API Error: TypeError: Cannot read properties of undefined (reading 'modal')` and loaded nothing. Direct video links still worked.
 
@@ -131,6 +131,12 @@ One bug has been found and fixed: channel pages crashed while signed in (commit 
 **Fix:** in `local.js`, every step of that lookup uses optional chaining (`?.`). If no ID comes out of the popup, FreeTube uses `channel.metadata.external_id`, which is present whether or not you're signed in. Tested by building the app and opening a channel while signed in.
 
 Other places that read YouTube's page layout may assume a signed-out user the same way. Any new "Cannot read properties of undefined" error that only happens while signed in is likely the same kind of bug.
+
+### DevTools port (security, fixed 2026-12-08)
+
+**Problem:** the sign-in browser used to be started with `--remote-debugging-port=9333` and `--remote-allow-origins=*`. While it was open, any program on the PC could connect to that port and take full control of the browser, including reading the Google sign-in cookies. Allowing all origins also let web pages attempt the same connection.
+
+**Fix:** the browser is now started with `--remote-debugging-pipe` and FreeTube's own process holds both ends of the pipe (Chromium reads commands from fd 3 and writes replies to fd 4, NUL-terminated JSON). No port is opened. Tested on Windows with Chrome 158 and Edge 158: `Storage.getCookies` and `Browser.close` work, the browser exits cleanly, and it listens on no TCP port.
 
 ## Building, deploying and limitations
 
