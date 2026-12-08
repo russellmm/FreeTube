@@ -1442,15 +1442,19 @@ export function parseLocalChannelHeader(channel, onlyIdNameThumbnail = false) {
       }
 
       if (header.content.actions) {
-        const modal = header.content.actions.actions_rows[0].actions[0].on_tap.modal
+        // When signed in to a YouTube account, the first action is a real subscribe button
+        // instead of the "sign in to subscribe" modal, so on_tap/modal can be missing
+        const modal = header.content.actions.actions_rows?.[0]?.actions?.[0]?.on_tap?.modal
 
         if (modal && modal.type === 'ModalWithTitleAndButton') {
           /** @type {import('youtubei.js').YTNodes.ModalWithTitleAndButton} */
           const typedModal = modal
 
-          id = typedModal.button.endpoint.next_endpoint?.payload.browseId
+          id = typedModal.button?.endpoint?.next_endpoint?.payload?.browseId
         }
-      } else if (channel.metadata.external_id) {
+      }
+
+      if (!id && channel.metadata.external_id) {
         id = channel.metadata.external_id
       }
 
