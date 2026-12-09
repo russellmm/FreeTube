@@ -13,6 +13,7 @@ import WatchVideoLiveChat from '../../components/WatchVideoLiveChat/WatchVideoLi
 import WatchVideoPlaylist from '../../components/WatchVideoPlaylist/WatchVideoPlaylist.vue'
 import WatchVideoRecommendations from '../../components/WatchVideoRecommendations/WatchVideoRecommendations.vue'
 import FtAgeRestricted from '../../components/FtAgeRestricted/FtAgeRestricted.vue'
+import YoutubeFallbackPlayer from '../../components/YoutubeFallbackPlayer/YoutubeFallbackPlayer.vue'
 import { calculateColorLuminance } from '../../helpers/colors'
 import {
   buildChaptersVttFile,
@@ -71,6 +72,7 @@ export default defineComponent({
   components: {
     'ft-loader': FtLoader,
     'ft-shaka-video-player': FtShakaVideoPlayer,
+    'youtube-fallback-player': YoutubeFallbackPlayer,
     'watch-video-info': WatchVideoInfo,
     'watch-video-chapters': WatchVideoChapters,
     'watch-video-description': WatchVideoDescription,
@@ -184,10 +186,17 @@ export default defineComponent({
       streamingDataExpiryDate: null,
       currentPlaybackRate: null,
 
+      // true when FreeTube's player failed and YouTube's own player is shown instead
+      youtubeFallbackActive: false,
+      youtubeFallbackStartTime: null,
+
       isReloadingView: false,
     }
   },
   computed: {
+    useYoutubePlayerFallback: function () {
+      return process.env.IS_ELECTRON && this.$store.getters.getUseYoutubePlayerFallback
+    },
     historyEntry: function () {
       return this.$store.getters.getHistoryCacheById[this.videoId]
     },
@@ -437,6 +446,7 @@ export default defineComponent({
       this.adEndTimeUnixMs = 0
       this.errorMessage = null
       this.customErrorIcon = null
+      this.youtubeFallbackActive = false
       this.videoGenreIsMusic = false
       this.streamingDataExpiryDate = null
       this.updateTitle()
@@ -1589,6 +1599,10 @@ export default defineComponent({
           case 429:
             this.handleWatchProgressAutoSaveWhenProgressEnabled()
 
+            if (this.switchToYoutubePlayerFallback()) {
+              return
+            }
+
             this.errorMessage = '[BAD_HTTP_STATUS: 429] Ratelimited'
             return
           case 403:
@@ -1597,6 +1611,10 @@ export default defineComponent({
             if (new Date() > this.streamingDataExpiryDate) {
               this.errorMessage = '[BAD_HTTP_STATUS: 403] YouTube watch session expired. Please reopen this video.'
               this.customErrorIcon = ['fas', 'clock']
+              return
+            }
+
+            if (this.switchToYoutubePlayerFallback()) {
               return
             }
 
@@ -1620,6 +1638,41 @@ export default defineComponent({
       }
 
       this.handleActiveFormatUnavailable()
+    },
+
+    /**
+     * Shows YouTube's own player instead of FreeTube's, if the user turned that on in the settings.
+     * @returns {boolean} whether the fallback was switched on
+     */
+    switchToYoutubePlayerFallback: function () {
+      if (!this.useYoutubePlayerFallback || this.youtubeFallbackActive) {
+        return false
+      }
+
+      this.youtubeFallbackStartTime = this.startTimeSeconds
+      this.youtubeFallbackActive = true
+      showToast(this.t('Video.Player.Switched to the YouTube player'))
+      return true
+    },
+
+    /**
+     * Switches between FreeTube's player and YouTube's player by hand,
+     * from the button under the video. YouTube's player starts where FreeTube's player was.
+     */
+    toggleYoutubePlayer: function () {
+      if (this.youtubeFallbackActive) {
+        this.youtubeFallbackActive = false
+        return
+      }
+
+      if (!this.useYoutubePlayerFallback) {
+        return
+      }
+
+      const timestamp = this.getTimestamp()
+      this.youtubeFallbackStartTime = timestamp > 0 ? timestamp : this.startTimeSeconds
+      this.errorMessage = ''
+      this.youtubeFallbackActive = true
     },
 
     handleActiveFormatUnavailable: function() {

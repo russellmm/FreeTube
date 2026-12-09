@@ -715,6 +715,8 @@ Settings:
     YouTube Account: YouTube Account
     Description: Optional. Sign in so YouTube sees a valid user when loading videos. Subscriptions, history and playlists stay stored locally in this app and are never synced to your account.
     Signed in: Signed in.
+    YouTube Player Fallback: Use YouTube's player when FreeTube's player fails
+    YouTube Player Fallback Tooltip: When a video fails to play with a 403 or ratelimit error, play it in YouTube's own player instead. A YouTube button under each video also switches players by hand. That player shows YouTube's ads, the video is watched through YouTube (signed in when the account is turned on), and FreeTube's player features such as SponsorBlock are not available.
   Password Dialog:
     Password: Password
     Enter Password To Unlock: Enter password to unlock settings
@@ -967,6 +969,9 @@ Video:
       shuffling playlists: shuffling playlists
       looping playlists: looping playlists
   Player:
+    Use YouTube player: Play with YouTube's player
+    Use FreeTube player: Play with FreeTube's player
+    Switched to the YouTube player: FreeTube's player failed, switched to YouTube's player
     TranslatedCaptionTemplate: '{language} (translated from "{originalLanguage}")'
     Audio Tracks: Audio Tracks
     Autoplay is off: Autoplay is off
