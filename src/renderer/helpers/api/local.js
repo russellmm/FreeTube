@@ -703,7 +703,7 @@ export async function getLocalVideoInfo(id) {
   let nextResponse
   const context = htmlExtracts.session.context
 
-  if (!htmlExtracts.playerResponse && !htmlExtracts.nextResponse) {
+  if (!htmlExtracts.nextResponse) {
     const combinedResponse = await htmlExtracts.session.actions.execute('/get_watch', {
       playerRequest: createPlayerRequestBody(id, player.signature_timestamp, contentPoToken),
       watchNextRequest: createWatchNextRequestBody(id)
@@ -721,14 +721,10 @@ export async function getLocalVideoInfo(id) {
       }).watchNextResponse
     }
   } else {
-    if (htmlExtracts.playerResponse) {
-      totalAdTimeMilliseconds = extractTotalAdTimeMilliseconds(htmlExtracts.playerResponse)
-
-      playerResponse = { data: htmlExtracts.playerResponse }
-    } else {
-      const requestBody = createPlayerRequestBody(id, player.signature_timestamp, contentPoToken)
-      playerResponse = await htmlExtracts.session.actions.execute('/player', requestBody)
-    }
+    // Don't use the player response embedded in the watch page HTML, as YouTube rejects the stream URLs with 403.
+    // Request it through /player with the freshly minted PO token instead (upstream FreeTube PR #10230)
+    const requestBody = createPlayerRequestBody(id, player.signature_timestamp, contentPoToken)
+    playerResponse = await htmlExtracts.session.actions.execute('/player', requestBody)
 
     if (htmlExtracts.nextResponse) {
       nextResponse = { data: htmlExtracts.nextResponse }
