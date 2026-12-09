@@ -87,6 +87,7 @@ export default {
   accountSignOut: () => ipcRenderer.invoke(IpcChannels.ACCOUNT_SIGN_OUT),
   accountSetEnabled: (value) => ipcRenderer.invoke(IpcChannels.ACCOUNT_SET_ENABLED, value),
   accountGetCookie: () => ipcRenderer.invoke(IpcChannels.ACCOUNT_GET_COOKIE),
+  prepareYoutubeFallback: () => ipcRenderer.invoke(IpcChannels.YOUTUBE_FALLBACK_PREPARE),
 
   getReplaceHttpCache: () => {
     return ipcRenderer.invoke(IpcChannels.GET_REPLACE_HTTP_CACHE)

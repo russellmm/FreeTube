@@ -29,6 +29,7 @@ import contextMenu from 'electron-context-menu'
 import packageDetails from '../../package.json'
 import { handleOpenInExternalPlayer } from './externalPlayer'
 import { generatePoToken } from './poTokenGenerator'
+import { guardYoutubeFallbackWebviews, prepareYoutubeFallback } from './youtubeFallback'
 import { isFreeTubeUrl } from './utils'
 import { finishSignIn as accountFinishSignIn, getAccountCookieHeader, getAccountStatus, importCookiesFile, setAccountEnabled, signIn as accountSignIn, signOut as accountSignOut } from './account'
 
@@ -1045,7 +1046,9 @@ function runApp() {
         backgroundThrottling: false,
         preload: process.env.NODE_ENV === 'development'
           ? path.resolve(__dirname, '../../dist/preload.js')
-          : path.resolve(__dirname, 'preload.js')
+          : path.resolve(__dirname, 'preload.js'),
+        // Only used for the YouTube player fallback, see guardYoutubeFallbackWebviews
+        webviewTag: true,
       },
       minWidth: 340,
       minHeight: 380,
@@ -1061,6 +1064,8 @@ function runApp() {
             height: 800
           }
     })
+
+    guardYoutubeFallbackWebviews(newWindow.webContents)
 
     // region Ensure child windows use same options since electron 14
 
@@ -1332,6 +1337,10 @@ function runApp() {
   ipcMain.handle(IpcChannels.ACCOUNT_IMPORT_COOKIES, (event) => importCookiesFile(BrowserWindow.fromWebContents(event.sender)))
   ipcMain.handle(IpcChannels.ACCOUNT_SIGN_OUT, async () => { await accountSignOut(); return getAccountStatus() })
   ipcMain.handle(IpcChannels.ACCOUNT_SET_ENABLED, async (_event, value) => { setAccountEnabled(value); return getAccountStatus() })
+  ipcMain.handle(IpcChannels.YOUTUBE_FALLBACK_PREPARE, (event) => {
+    if (!isFreeTubeUrl(event.senderFrame.url)) return
+    return prepareYoutubeFallback()
+  })
   ipcMain.handle(IpcChannels.ACCOUNT_GET_COOKIE, (event) => {
     if (!isFreeTubeUrl(event.senderFrame.url)) return null
     return getAccountCookieHeader()

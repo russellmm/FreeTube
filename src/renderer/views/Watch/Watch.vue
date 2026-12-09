@@ -17,7 +17,7 @@
     >
       <div class="videoAreaMargin">
         <ft-shaka-video-player
-          v-if="!isLoading && (!isUpcoming || playabilityStatus === 'OK') && !errorMessage"
+          v-if="!isLoading && (!isUpcoming || playabilityStatus === 'OK') && !errorMessage && !youtubeFallbackActive"
           ref="player"
           :manifest-src="manifestSrc"
           :manifest-mime-type="manifestMimeType"
@@ -57,6 +57,13 @@
           @skip-to-next="handleSkipToNext"
           @skip-to-prev="handleSkipToPrev"
           @player-reload-requested="onSabrReloadRequested"
+        />
+        <youtube-fallback-player
+          v-if="!isLoading && youtubeFallbackActive && !errorMessage"
+          :key="videoId"
+          :video-id="videoId"
+          :start-time="youtubeFallbackStartTime"
+          class="videoPlayer"
         />
         <div
           v-if="!isLoading && (isUpcoming || errorMessage)"
@@ -155,12 +162,14 @@
         :is-unlisted="isUnlisted"
         :content-disclosures="contentDisclosures"
         :can-save-watched-progress="canSaveWatchProgress"
+        :youtube-player-active="youtubeFallbackActive"
         class="watchVideo"
         :class="{ theatreWatchVideo: useTheatreMode }"
         @change-format="handleFormatChange"
         @pause-player="pausePlayer"
         @save-watched-progress="handleWatchProgressManualSave"
         @reload-player="onManualReloadRequested"
+        @toggle-youtube-player="toggleYoutubePlayer"
       />
       <watch-video-chapters
         v-if="!hideChapters && !isLoading && videoChapters.length > 0"

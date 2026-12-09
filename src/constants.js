@@ -53,6 +53,7 @@ const IpcChannels = {
   ACCOUNT_SIGN_OUT: 'account-sign-out',
   ACCOUNT_SET_ENABLED: 'account-set-enabled',
   ACCOUNT_GET_COOKIE: 'account-get-cookie',
+  YOUTUBE_FALLBACK_PREPARE: 'youtube-fallback-prepare',
 
   CHOOSE_DEFAULT_FOLDER: 'choose-default-folder',
   WRITE_TO_DEFAULT_FOLDER: 'write-to-default-folder',
