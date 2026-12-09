@@ -1,6 +1,6 @@
 # FreeTube YouTube Account Login: Design and Implementation
 
-As of 2026-12-08
+As of 2026-12-09
 
 ## Overview
 
@@ -14,6 +14,8 @@ The feature is off until you sign in. It only affects the built-in (Local) API i
 
 | Commit | Date | Change |
 | --- | --- | --- |
+| `84124b70f` | 2026-12-09 | Optional YouTube player fallback |
+| `13351dce2` | 2026-12-09 | Fix the playback 403 (upstream PRs #10230 and #10192) |
 | `0708a2fe0` | 2026-12-08 | README section for the login feature |
 | `128747048` | 2026-12-08 | Fix channel pages crashing when signed in |
 | `0b1256e98` | 2026-12-05 | Browser discovery for Linux and macOS sign-in |
@@ -40,6 +42,7 @@ Use this when no supported browser is found. Export your youtube.com cookies in 
 | Use account for playback and requests | Turns the account on or off without signing out. It turns on automatically after sign-in or import. |
 | Delete watch history on the YouTube account | Permanently clears the history stored on the YouTube account, after a confirmation. FreeTube's local history is not touched. |
 | Sign out | Deletes the stored cookies and the sign-in browser profile, and turns the account off. |
+| Use YouTube's player when FreeTube's player fails | Off by default. See [YouTube player fallback](#youtube-player-fallback). |
 
 ## Architecture
 
@@ -167,7 +170,37 @@ Other places that read YouTube's page layout may assume a signed-out user the sa
 
 **Tested** by hand in the built app on Windows: videos that gave the 403 now play. When upstream merges these PRs, merging into this branch may conflict on the same lines. Taking upstream's version is fine.
 
-If YouTube starts refusing FreeTube's own player again, a fallback is possible: play the video in YouTube's own embedded player using the account cookies. That would bring back ads and YouTube's tracking, and lose FreeTube's player features, so it has not been built.
+If YouTube starts refusing FreeTube's own player again, the optional [YouTube player fallback](#youtube-player-fallback) can play the video in YouTube's own player instead.
+
+## YouTube player fallback
+
+Added 2026-12-09 in commit `84124b70f`. It is off by default.
+
+**What it does:** when FreeTube's own player fails with a 403 or a ratelimit (429) error, the watch page can switch to YouTube's own player. A toast says it switched. The player area then shows YouTube's player, starting at the same time, while the title, description, comments and related videos stay FreeTube's.
+
+**Using it:** turn on **Settings → YouTube Account → Use YouTube's player when FreeTube's player fails**. With the setting on, a YouTube-logo button under each video (next to Reload Page) switches between the two players by hand. YouTube's player picks up where FreeTube's player was. Switching back starts FreeTube's player at the video's normal start position.
+
+**Trade-offs while YouTube's player is showing:** YouTube's ads come back, the view goes through YouTube (signed in when the account is on), and FreeTube's player features are not available: SponsorBlock, quality and speed controls, and downloads.
+
+**How it works**
+
+- YouTube's embed page (`/embed/ID`) can't be used: inside Electron it always fails with "Error code: 152 - 4". The fallback loads the normal watch page (`https://www.youtube.com/watch?v=ID&t=Ns`) in a `<webview>` instead, and injected CSS hides everything except `#movie_player`, which is stretched to fill the view.
+- The webview uses its own in-memory session (partition `ytfallback`). FreeTube's request rewriting doesn't apply there, so YouTube's player sees an ordinary browser. Before each load, the session's cookies are cleared and set again: consent cookies (`SOCS`, `CONSENT`) to skip the cookie banner, plus a copy of the account cookies when the account is on.
+- Tested on its own with the same Electron version FreeTube uses (45.6.0): the page played, started at the requested time, and filled the box. Then tested by hand in the built app on Windows with the manual button.
+
+**Files**
+
+| File | Change |
+| --- | --- |
+| `src/main/youtubeFallback.js` | New. Prepares the `ytfallback` session and locks down webviews |
+| `src/renderer/components/YoutubeFallbackPlayer/YoutubeFallbackPlayer.vue` | New. Creates the webview in the player area |
+| `src/main/index.js` | Enables `webviewTag` on the main window, installs the webview guard, adds the prepare IPC handler |
+| `src/main/account.js` | `getAccountCookies()` returns the account cookies when the account is on |
+| `src/renderer/views/Watch/Watch.js` and `Watch.vue` | Switch to the fallback on a 403 or 429; manual toggle |
+| `src/renderer/components/WatchVideoInfo/WatchVideoInfo.vue` | The YouTube player button |
+| `AccountSettings.vue`, `settings.js`, `en-US.yaml`, `constants.js`, `interface.js`, `main.js` | The setting, its strings, the IPC channel, the YouTube icon |
+
+**Safeguards:** turning on `webviewTag` would let any page in the main window embed other sites, so `will-attach-webview` refuses every webview except one that is attached from a FreeTube page, uses the `ytfallback` partition, and loads a `https://www.youtube.com/watch?` URL. It also forces no preload script, no Node integration, context isolation, the sandbox and web security, and removes popups. Inside the webview, links to other pages and popups open in your normal browser instead, and only FreeTube's own pages can ask the main process to prepare the session.
 
 ## Building, deploying and limitations
 
