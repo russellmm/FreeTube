@@ -149,7 +149,7 @@ Other places that read YouTube's page layout may assume a signed-out user the sa
 
 **Fix:** sign-in now happens in a normal browser window with no debugging switches. The pipe is only used afterwards, by a headless browser that opens the same profile on `about:blank` to read the cookies, so Google never sees it.
 
-**Tested** on Windows with Chrome 158 and Edge 158, using youtube.com cookies (a Google sign-in itself was not automated): the sign-in window had no debugging switches, the graceful close worked, and the headless read returned the youtube.com cookies with their full values. The headless pipe also opens no TCP port.
+**Tested** on Windows with Chrome 158 and Edge 158, using youtube.com cookies (a Google sign-in itself was not automated): the sign-in window had no debugging switches, the graceful close worked, and the headless read returned the youtube.com cookies with their full values. The headless pipe also opens no TCP port. A real Google sign-in was then confirmed by hand in the built app on Windows: sign-in succeeded and channel videos loaded.
 
 ## Building, deploying and limitations
 
