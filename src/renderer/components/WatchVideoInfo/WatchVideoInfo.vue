@@ -134,6 +134,13 @@
             @click="changeFormat"
           />
           <FtIconButton
+            v-if="showYoutubePlayerButton"
+            :title="youtubePlayerActive ? t('Video.Player.Use FreeTube player') : t('Video.Player.Use YouTube player')"
+            :icon="youtubePlayerActive ? ['fas', 'play'] : ['fab', 'youtube']"
+            theme="secondary"
+            @click="emit('toggle-youtube-player')"
+          />
+          <FtIconButton
             :title="t('Video.Reload Page')"
             :icon="['fas', 'rotate-right']"
             theme="secondary"
@@ -259,6 +266,10 @@ const props = defineProps({
     type: Boolean,
     required: true
   },
+  youtubePlayerActive: {
+    type: Boolean,
+    default: false
+  },
 })
 
 const emit = defineEmits([
@@ -266,9 +277,14 @@ const emit = defineEmits([
   'pause-player',
   'save-watched-progress',
   'reload-player',
+  'toggle-youtube-player',
 ])
 
 const USING_ELECTRON = process.env.IS_ELECTRON
+
+const showYoutubePlayerButton = computed(() => {
+  return USING_ELECTRON && !props.isUpcoming && store.getters.getUseYoutubePlayerFallback
+})
 
 const { locale, t } = useI18n()
 

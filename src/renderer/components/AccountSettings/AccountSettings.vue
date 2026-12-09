@@ -44,6 +44,15 @@
         @change="setEnabled"
       />
     </FtFlexBox>
+    <FtFlexBox>
+      <FtToggleSwitch
+        :label="$t('Settings.Account Settings.YouTube Player Fallback')"
+        :tooltip="$t('Settings.Account Settings.YouTube Player Fallback Tooltip')"
+        compact
+        :default-value="useYoutubePlayerFallback"
+        @change="updateUseYoutubePlayerFallback"
+      />
+    </FtFlexBox>
     <FtFlexBox v-if="status.signedIn && status.enabled">
       <FtButton
         label="Delete watch history on the YouTube account"
@@ -70,7 +79,9 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+
+import store from '../../store/index'
 
 import FtSettingsSection from '../FtSettingsSection/FtSettingsSection.vue'
 import FtFlexBox from '../ft-flex-box/ft-flex-box.vue'
@@ -80,6 +91,11 @@ import FtPrompt from '../FtPrompt/FtPrompt.vue'
 import { clearLocalAccountWatchHistory } from '../../helpers/api/local'
 
 const status = ref({ enabled: false, signedIn: false })
+const useYoutubePlayerFallback = computed(() => store.getters.getUseYoutubePlayerFallback)
+
+function updateUseYoutubePlayerFallback(value) {
+  store.dispatch('updateUseYoutubePlayerFallback', value)
+}
 const busy = ref(false)
 const message = ref('')
 const showConfirm = ref(false)

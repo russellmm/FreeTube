@@ -87,6 +87,18 @@ function hasSapisid(cookies) {
 // #endregion cookie helpers
 
 /**
+ * The youtube.com cookies, or an empty list when the account is disabled or not signed in.
+ * Used to sign in the YouTube player fallback.
+ */
+export function getAccountCookies() {
+  loadState()
+  if (!enabled) return []
+
+  const cookies = activeCookies()
+  return hasSapisid(cookies) ? cookies : []
+}
+
+/**
  * The full Cookie header value for youtube.com, or null when the account is disabled or not signed in.
  * @returns {Promise<string | null>}
  */

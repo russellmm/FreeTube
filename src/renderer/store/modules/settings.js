@@ -292,6 +292,7 @@ const state = {
   userPlaylistSortOrder: 'date_added_descending',
   useRssFeeds: false,
   useSponsorBlock: false,
+  useYoutubePlayerFallback: false,
   videoVolumeMouseScroll: false,
   videoPlaybackRateMouseScroll: false,
   videoSkipMouseScroll: false,
