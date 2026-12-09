@@ -125,7 +125,7 @@ The stored cookies are encrypted with the operating system's secure storage, and
 
 ## Bugs and fixes
 
-Two bugs and one security issue have been fixed. First, channel pages crashed while signed in (commit `128747048`, 2026-12-08).
+Three bugs and one security issue have been fixed. First, channel pages crashed while signed in (commit `128747048`, 2026-12-08).
 
 **Symptom:** opening a channel's Videos tab showed `Local API Error: TypeError: Cannot read properties of undefined (reading 'modal')` and loaded nothing. Direct video links still worked.
 
@@ -150,6 +150,24 @@ Other places that read YouTube's page layout may assume a signed-out user the sa
 **Fix:** sign-in now happens in a normal browser window with no debugging switches. The pipe is only used afterwards, by a headless browser that opens the same profile on `about:blank` to read the cookies, so Google never sees it.
 
 **Tested** on Windows with Chrome 158 and Edge 158, using youtube.com cookies (a Google sign-in itself was not automated): the sign-in window had no debugging switches, the graceful close worked, and the headless read returned the youtube.com cookies with their full values. The headless pipe also opens no TCP port. A real Google sign-in was then confirmed by hand in the built app on Windows: sign-in succeeded and channel videos loaded.
+
+### Playback 403 (fixed 2026-12-09, commit `13351dce2`)
+
+**Symptom:** every video failed to play with `[BAD_HTTP_STATUS: 403] Potential causes: IP block or streaming URL deciphering failed`. The same videos played in Chrome.
+
+**Cause:** not the login. The error appeared with the account switch turned off too, and many upstream FreeTube users reported it in early December 2026. YouTube began rejecting two things FreeTube did:
+
+- Using the player response embedded in the watch page HTML. The stream URLs in it were refused.
+- Removing `Electron` from the user agent so the app looked like plain Chrome. The token minter compares the user agent with its real environment, notices the mismatch, and about half the PO tokens it makes are invalid.
+
+**Fix:** two open upstream pull requests, applied ahead of their merge:
+
+- [FreeTubeApp/FreeTube#10230](https://github.com/FreeTubeApp/FreeTube/pull/10230), in `local.js`: always request the player response through `/player` with the newly minted PO token, instead of taking it from the HTML. This costs one extra request per video.
+- [FreeTubeApp/FreeTube#10192](https://github.com/FreeTubeApp/FreeTube/pull/10192), in `src/main/index.js`: keep the `Electron` part of the user agent and remove only the FreeTube product name.
+
+**Tested** by hand in the built app on Windows: videos that gave the 403 now play. When upstream merges these PRs, merging into this branch may conflict on the same lines. Taking upstream's version is fine.
+
+If YouTube starts refusing FreeTube's own player again, a fallback is possible: play the video in YouTube's own embedded player using the account cookies. That would bring back ads and YouTube's tracking, and lose FreeTube's player features, so it has not been built.
 
 ## Building, deploying and limitations
 
