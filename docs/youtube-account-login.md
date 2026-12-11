@@ -1,6 +1,6 @@
 # FreeTube YouTube Account Login: Design and Implementation
 
-As of 2026-12-09
+As of 2026-12-11
 
 ## Overview
 
@@ -10,16 +10,19 @@ The feature is off until you sign in. It only affects the built-in (Local) API i
 
 **Why it exists:** YouTube treats signed-out clients more strictly. Sending a real account's cookies makes FreeTube's requests look like a normal signed-in YouTube session when loading videos.
 
-**Where the code lives:** branch `youtube-account-login` of [russellmm/FreeTube](https://github.com/russellmm/FreeTube/tree/youtube-account-login), on top of upstream `development`.
+**Where the code lives:** branch `login-0.26.1` of [russellmm/FreeTube](https://github.com/russellmm/FreeTube/tree/login-0.26.1), on top of the upstream FreeTube 0.26.1 release (tag `v0.26.1-beta`). The app reports version 0.26.1.
 
 | Commit | Date | Change |
 | --- | --- | --- |
-| `84124b70f` | 2026-12-09 | Optional YouTube player fallback |
-| `13351dce2` | 2026-12-09 | Fix the playback 403 (upstream PRs #10230 and #10192) |
-| `0708a2fe0` | 2026-12-08 | README section for the login feature |
-| `128747048` | 2026-12-08 | Fix channel pages crashing when signed in |
-| `0b1256e98` | 2026-12-05 | Browser discovery for Linux and macOS sign-in |
-| `86a312555` | 2026-12-05 | Optional YouTube account login (the main change) |
+| `dd86ba7ff` | 2026-12-09 | Optional YouTube player fallback |
+| `23492fbc1` | 2026-12-08 | README section for the login feature |
+| `284db019c` | 2026-12-08 | Fix channel pages crashing when signed in |
+| `e1485f437` | 2026-12-05 | Browser discovery for Linux and macOS sign-in |
+| `42f5e3b8a` | 2026-12-05 | Optional YouTube account login (the main change) |
+
+Dates are when each change was first written. The fix for the playback 403 is not in this list because it is part of upstream 0.26.1 itself.
+
+**Branch history:** the work started on branch [`youtube-account-login`](https://github.com/russellmm/FreeTube/tree/youtube-account-login), which sits on upstream's unreleased `development` branch and still exists unchanged. On 2026-12-11 our commits were re-applied on top of the 0.26.1 release as `login-0.26.1`, so the commit IDs differ between the two branches. Upstream publishes releases on a separate release branch, so merging a release into a `development`-based branch causes many needless conflicts. Re-applying our commits on the release tag avoids that. Upstream changes made on `development` after 0.26.0 are not in `login-0.26.1` until upstream releases them.
 
 ## Using it
 
@@ -128,7 +131,7 @@ The stored cookies are encrypted with the operating system's secure storage, and
 
 ## Bugs and fixes
 
-Three bugs and one security issue have been fixed. First, channel pages crashed while signed in (commit `128747048`, 2026-12-08).
+Three bugs and one security issue have been fixed. First, channel pages crashed while signed in (commit `284db019c`, 2026-12-08).
 
 **Symptom:** opening a channel's Videos tab showed `Local API Error: TypeError: Cannot read properties of undefined (reading 'modal')` and loaded nothing. Direct video links still worked.
 
@@ -154,7 +157,7 @@ Other places that read YouTube's page layout may assume a signed-out user the sa
 
 **Tested** on Windows with Chrome 158 and Edge 158, using youtube.com cookies (a Google sign-in itself was not automated): the sign-in window had no debugging switches, the graceful close worked, and the headless read returned the youtube.com cookies with their full values. The headless pipe also opens no TCP port. A real Google sign-in was then confirmed by hand in the built app on Windows: sign-in succeeded and channel videos loaded.
 
-### Playback 403 (fixed 2026-12-09, commit `13351dce2`)
+### Playback 403 (fixed 2026-12-09, now part of upstream 0.26.1)
 
 **Symptom:** every video failed to play with `[BAD_HTTP_STATUS: 403] Potential causes: IP block or streaming URL deciphering failed`. The same videos played in Chrome.
 
@@ -163,18 +166,18 @@ Other places that read YouTube's page layout may assume a signed-out user the sa
 - Using the player response embedded in the watch page HTML. The stream URLs in it were refused.
 - Removing `Electron` from the user agent so the app looked like plain Chrome. The token minter compares the user agent with its real environment, notices the mismatch, and about half the PO tokens it makes are invalid.
 
-**Fix:** two open upstream pull requests, applied ahead of their merge:
+**Fix:** two upstream pull requests. This fork applied them on 2026-12-09, before upstream released them; upstream then shipped both in FreeTube 0.26.1, which `login-0.26.1` is built on:
 
 - [FreeTubeApp/FreeTube#10230](https://github.com/FreeTubeApp/FreeTube/pull/10230), in `local.js`: always request the player response through `/player` with the newly minted PO token, instead of taking it from the HTML. This costs one extra request per video.
 - [FreeTubeApp/FreeTube#10192](https://github.com/FreeTubeApp/FreeTube/pull/10192), in `src/main/index.js`: keep the `Electron` part of the user agent and remove only the FreeTube product name.
 
-**Tested** by hand in the built app on Windows: videos that gave the 403 now play. When upstream merges these PRs, merging into this branch may conflict on the same lines. Taking upstream's version is fine.
+**Tested** by hand in the built app on Windows: videos that gave the 403 now play.
 
 If YouTube starts refusing FreeTube's own player again, the optional [YouTube player fallback](#youtube-player-fallback) can play the video in YouTube's own player instead.
 
 ## YouTube player fallback
 
-Added 2026-12-09 in commit `84124b70f`. It is off by default.
+Added 2026-12-09, commit `dd86ba7ff` on `login-0.26.1`. It is off by default.
 
 **What it does:** when FreeTube's own player fails with a 403 or a ratelimit (429) error, the watch page can switch to YouTube's own player. A toast says it switched. The player area then shows YouTube's player, starting at the same time, while the title, description, comments and related videos stay FreeTube's.
 
@@ -204,7 +207,7 @@ Added 2026-12-09 in commit `84124b70f`. It is off by default.
 
 ## Building, deploying and limitations
 
-**Build** (Windows, from the repo folder, on branch `youtube-account-login`). FreeTube uses pnpm; if it isn't installed, run it through npx:
+**Build** (Windows, from the repo folder, on branch `login-0.26.1`). FreeTube uses pnpm; if it isn't installed, run it through npx:
 
 ```powershell
 npx -y pnpm@latest install --frozen-lockfile
@@ -225,4 +228,4 @@ robocopy "build\win-unpacked" "C:\my_programs\FreeTube-Login" /MIR /XF *.db
 - Windows doesn't look for Chromium or Vivaldi, only Chrome, Edge and Brave; Linux and macOS check more browsers.
 - Button labels and status messages in the account panel are hard-coded English, not in the locale files.
 - Cookies expire. When YouTube signs the session out, the account stops counting as signed in, and you need to sign in again.
-- The branch isn't merged into `development`, so each upstream update has to be merged into `youtube-account-login` by hand.
+- The branch isn't merged upstream. For each new upstream release, our commits have to be re-applied on the release tag by hand, as a new branch named after the release (for example `login-0.26.2`).
