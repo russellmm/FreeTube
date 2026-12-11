@@ -93,7 +93,7 @@ RedirectTube, doesn’t automatically open YouTube links in FreeTube (although t
 > If you have issues with the extension working with FreeTube, please create an issue in this repository instead of the extension repository.
 
 ## YouTube Account Login (this fork)
-This fork (`youtube-account-login` branch) adds optional sign-in to a YouTube/Google account. Signing in sends your account's cookies with requests to YouTube, so YouTube sees a signed-in user when loading videos. Your subscriptions, history and playlists stay stored locally in FreeTube and are never synced to the account.
+This fork (`login-0.26.1` branch, based on FreeTube 0.26.1) adds optional sign-in to a YouTube/Google account. Signing in sends your account's cookies with requests to YouTube, so YouTube sees a signed-in user when loading videos. Your subscriptions, history and playlists stay stored locally in FreeTube and are never synced to the account.
 
 It's off until you sign in. It only applies to the built-in (Local) API, not Invidious, and only to the desktop (Electron) app.
 
@@ -111,6 +111,9 @@ Open **Settings → YouTube Account** and use one of these:
 * **Sign out**: deletes the stored cookies and the sign-in browser profile, and turns the account off.
 
 The account is turned on automatically after a successful sign-in or import.
+
+### YouTube player fallback
+Also in **Settings → YouTube Account**: **Use YouTube's player when FreeTube's player fails** (off by default). When FreeTube's player fails with a 403 or ratelimit error, the video plays in YouTube's own player instead, signed in when the account is on. With the setting on, a YouTube button under each video also switches players by hand. YouTube's player shows YouTube's ads, and FreeTube's player features such as SponsorBlock aren't available in it. This works whether or not you're signed in.
 
 ### Where the data is kept
 All files are in FreeTube's user data folder (`%APPDATA%\FreeTube` on Windows):
