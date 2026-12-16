@@ -86,15 +86,6 @@
         @change="handleThumbnailPreferenceChange"
       />
       <FtSelect
-        :placeholder="t('Settings.General Settings.Locale Preference')"
-        :value="currentLocale"
-        :select-names="localeNames"
-        :select-values="LOCALE_VALUES"
-        :icon="['fas', 'language']"
-        :is-locale-selector="true"
-        @change="updateCurrentLocale"
-      />
-      <FtSelect
         v-if="regionDataLoaded"
         :placeholder="t('Settings.General Settings.Region for Trending')"
         :value="region"
@@ -181,7 +172,6 @@ import FtButton from '../FtButton/FtButton.vue'
 
 import store from '../../store/index'
 
-import allLocales from '../../../../static/locales/activeLocales.json'
 import { randomArrayItem, showToast } from '../../helpers/utils'
 import { translateWindowTitle } from '../../helpers/strings'
 
@@ -389,23 +379,6 @@ const thumbnailPreference = computed(() => {
 function handleThumbnailPreferenceChange(value) {
   store.dispatch('updateBlurThumbnails', value === 'blur')
   store.dispatch('updateThumbnailPreference', value)
-}
-
-const LOCALE_VALUES = ['system', ...allLocales]
-
-const localeNames = computed(() => [
-  t('Settings.General Settings.System Default'),
-  ...process.env.LOCALE_NAMES
-])
-
-/** @type {import('vue').ComputedRef<string>} */
-const currentLocale = computed(() => store.getters.getCurrentLocale)
-
-/**
- * @param {string} value
- */
-function updateCurrentLocale(value) {
-  store.dispatch('updateCurrentLocale', value)
 }
 
 /** @type {import('vue').ComputedRef<string[]>} */
