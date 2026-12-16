@@ -167,7 +167,7 @@
             />
           </template>
           <FtIconButton
-            v-if="videoCount > 0 && showPlaylists && !editMode"
+            v-if="videoCount > 0 && !editMode"
             :title="$t('User Playlists.Copy Playlist')"
             :icon="['fas', 'copy']"
             theme="secondary"
@@ -417,9 +417,6 @@ const durationFormatted = computed(() => {
   return formatted
 })
 
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSharingActions = computed(() => store.getters.getHideSharingActions)
-
 /** @type {import('vue').ComputedRef<string>} */
 const currentInvidiousInstanceUrl = computed(() => store.getters.getCurrentInvidiousInstanceUrl)
 
@@ -437,9 +434,6 @@ const backendPreference = computed(() => store.getters.getBackendPreference)
 
 /** @type {import('vue').ComputedRef<boolean>} */
 const hideViews = computed(() => store.getters.getHideVideoViews)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const showPlaylists = computed(() => !store.getters.getHidePlaylists)
 
 /** @type {import('vue').ComputedRef<object | undefined>} */
 const selectedUserPlaylist = computed(() => store.getters.getPlaylist(props.id))
@@ -514,7 +508,7 @@ const deletePlaylistButtonVisible = computed(() => {
 })
 
 const sharePlaylistButtonVisible = computed(() => {
-  return !isUserPlaylist.value && !hideSharingActions.value
+  return !isUserPlaylist.value
 })
 
 /** @type {import('vue').ComputedRef<object | undefined>} */

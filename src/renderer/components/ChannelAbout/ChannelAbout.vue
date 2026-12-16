@@ -131,7 +131,7 @@
       </ul>
     </template>
     <template
-      v-if="!hideFeaturedChannels && relatedChannels.length > 0"
+      v-if="relatedChannels.length > 0"
     >
       <h2>{{ $t("Channel.About.Featured Channels") }}</h2>
       <FtFlexBox class="aboutFeaturedChannels">
@@ -194,11 +194,6 @@ const props = defineProps({
     type: Array,
     default: () => []
   }
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideFeaturedChannels = computed(() => {
-  return store.getters.getHideFeaturedChannels
 })
 
 /** @type {import('vue').ComputedRef<{ sortBy: string, time: string, type: string, duration: string, features: string[] }>} */

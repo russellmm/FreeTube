@@ -55,7 +55,6 @@
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { computed } from 'vue'
 import FtElementList from '../FtElementList/FtElementList.vue'
-import store from '../../store/index'
 
 const props = defineProps({
   shelves: {
@@ -64,18 +63,8 @@ const props = defineProps({
   }
 })
 
-/** @type {import('vue').ComputedRef<bool>} */
-const hideFeaturedChannels = computed(() => {
-  return store.getters.getHideFeaturedChannels
-})
-
 const filteredShelves = computed(() => {
-  let shelves = props.shelves
-  if (hideFeaturedChannels.value) {
-    shelves = shelves.filter(shelf => shelf.content[0].type !== 'channel')
-  }
-
-  return shelves.filter(shelf => shelf.content.length > 0)
+  return props.shelves.filter(shelf => shelf.content.length > 0)
 })
 </script>
 

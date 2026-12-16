@@ -500,7 +500,7 @@ const actions = {
             subPath = 'videos'
             break
           default:
-            subPath = rootState.settings.backendPreference === 'local' && !rootState.settings.hideChannelHome ? 'home' : 'videos'
+            subPath = rootState.settings.backendPreference === 'local' ? 'home' : 'videos'
             break
         }
         return {

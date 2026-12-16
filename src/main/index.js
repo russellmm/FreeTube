@@ -1,7 +1,7 @@
 import {
   app, BrowserWindow, dialog, Menu, ipcMain,
   powerSaveBlocker, screen, session, shell,
-  nativeTheme, net, protocol, clipboard,
+  nativeTheme, protocol, clipboard,
   Tray, ClipboardItem,
 } from 'electron'
 import path from 'path'
@@ -19,7 +19,6 @@ import {
   UI_SCALE,
 } from '../constants'
 import * as baseHandlers from '../datastores/handlers/base'
-import { extractExpiryTimestamp, ImageCache } from './ImageCache'
 import { constants as fsConstants, existsSync } from 'fs'
 import asyncFs from 'fs/promises'
 import { promisify } from 'util'
@@ -70,13 +69,6 @@ function runApp() {
     : new Set()
 
   protocol.registerSchemesAsPrivileged([
-    {
-      scheme: 'imagecache',
-      privileges: {
-        secure: true,
-        corsEnabled: true
-      }
-    },
     ...(process.env.NODE_ENV === 'production'
       ? [{
           scheme: 'app',
@@ -306,15 +298,6 @@ function runApp() {
   // command line switches need to be added before the app ready event first
   // that means we can't use the normal settings system as that is asynchronous,
   // doing it synchronously ensures that we add it before the event fires
-  const REPLACE_HTTP_CACHE_PATH = `${userDataPath}/experiment-replace-http-cache`
-  const replaceHttpCache = existsSync(REPLACE_HTTP_CACHE_PATH)
-  if (replaceHttpCache) {
-    // the http cache causes excessive disk usage during video playback
-    // we've got a custom image cache to make up for disabling the http cache
-    // experimental as it increases RAM use in favour of reduced disk use
-    app.commandLine.appendSwitch('disable-http-cache')
-  }
-
   const DISABLE_HARDWARE_ACCELERATION_PATH = `${userDataPath}/experiment-disable-hardware-acceleration`
   const disableHardwareAcceleration = existsSync(DISABLE_HARDWARE_ACCELERATION_PATH)
   if (disableHardwareAcceleration) {
@@ -515,14 +498,9 @@ function runApp() {
       return
     }
 
-    let disableSmoothScrolling = false
-
     if (docArray?.length > 0) {
       docArray.forEach((doc) => {
         switch (doc._id) {
-          case 'disableSmoothScrolling':
-            disableSmoothScrolling = doc.value
-            break
           case 'backendFallback':
             backendFallback = doc.value
             break
@@ -538,11 +516,7 @@ function runApp() {
       })
     }
 
-    if (disableSmoothScrolling) {
-      app.commandLine.appendSwitch('disable-smooth-scrolling')
-    } else {
-      app.commandLine.appendSwitch('enable-smooth-scrolling')
-    }
+    app.commandLine.appendSwitch('enable-smooth-scrolling')
 
     const fixedUserAgent = session.defaultSession.getUserAgent()
       .split(' ')
@@ -667,107 +641,6 @@ function runApp() {
       // eslint-disable-next-line n/no-callback-literal
       callback({ responseHeaders })
     })
-
-    if (replaceHttpCache) {
-      // in-memory image cache
-
-      const imageCache = new ImageCache()
-
-      protocol.handle('imagecache', (request) => {
-        const [requestUrl, rawWebContentsId] = request.url.split('#')
-
-        return new Promise((resolve, reject) => {
-          const url = decodeURIComponent(requestUrl.substring(13))
-          if (imageCache.has(url)) {
-            const cached = imageCache.get(url)
-
-            resolve(new Response(cached.data, {
-              headers: { 'content-type': cached.mimeType }
-            }))
-            return
-          }
-
-          let headers
-
-          if (rawWebContentsId) {
-            const invidiousAuthorization = invidiousAuthorizations.get(parseInt(rawWebContentsId))
-
-            if (invidiousAuthorization && url.startsWith(invidiousAuthorization.url)) {
-              headers = {
-                Authorization: invidiousAuthorization.authorization
-              }
-            }
-          }
-
-          const newRequest = net.request({
-            method: request.method,
-            url,
-            headers
-          })
-
-          // Electron doesn't allow certain headers to be set:
-          // https://www.electronjs.org/docs/latest/api/client-request#requestsetheadername-value
-          // also denylist Origin and Referrer as we don't want to let YouTube know about them
-          const denylistedHeaders = ['content-length', 'host', 'trailer', 'te', 'upgrade', 'cookie2', 'keep-alive', 'transfer-encoding', 'origin', 'referrer']
-
-          for (const header of Object.keys(request.headers)) {
-            if (!denylistedHeaders.includes(header.toLowerCase())) {
-              newRequest.setHeader(header, request.headers[header])
-            }
-          }
-
-          newRequest.on('response', (response) => {
-            const chunks = []
-            response.on('data', (chunk) => {
-              chunks.push(chunk)
-            })
-
-            response.on('end', () => {
-              const data = Buffer.concat(chunks)
-
-              const expiryTimestamp = extractExpiryTimestamp(response.headers)
-              const mimeType = response.headers['content-type']
-
-              imageCache.add(url, mimeType, data, expiryTimestamp)
-
-              resolve(new Response(data, {
-                headers: { 'content-type': mimeType }
-              }))
-            })
-
-            response.on('error', (error) => {
-              console.error('image cache error', error)
-              reject(error)
-            })
-          })
-
-          newRequest.on('error', (err) => {
-            console.error(err)
-          })
-
-          newRequest.end()
-        })
-      })
-
-      const imageRequestFilter = { urls: ['https://*/*', 'http://*/*'], types: ['image'] }
-      session.defaultSession.webRequest.onBeforeRequest(imageRequestFilter, (details, callback) => {
-        // the requests made by the imagecache:// handler to fetch the image,
-        // are allowed through, as their resourceType is 'other'
-
-        let redirectURL = `imagecache://${encodeURIComponent(details.url)}`
-
-        if (details.webContents) {
-          redirectURL += `#${details.webContents.id}`
-        }
-
-        // eslint-disable-next-line n/no-callback-literal
-        callback({
-          redirectURL
-        })
-      })
-
-      // --- end of `if experimentsDisableDiskCache` ---
-    }
 
     try {
       const baseTheme = await baseHandlers.settings._findOne('baseTheme')
@@ -1552,28 +1425,6 @@ function runApp() {
     })
   })
 
-  ipcMain.handle(IpcChannels.GET_REPLACE_HTTP_CACHE, (event) => {
-    if (isFreeTubeUrl(event.senderFrame.url)) {
-      return replaceHttpCache
-    }
-  })
-
-  ipcMain.once(IpcChannels.TOGGLE_REPLACE_HTTP_CACHE, async (event) => {
-    if (!isFreeTubeUrl(event.senderFrame.url)) {
-      return
-    }
-
-    if (replaceHttpCache) {
-      await asyncFs.rm(REPLACE_HTTP_CACHE_PATH)
-    } else {
-      // create an empty file
-      const handle = await asyncFs.open(REPLACE_HTTP_CACHE_PATH, 'w')
-      await handle.close()
-    }
-
-    relaunch()
-  })
-
   ipcMain.handle(IpcChannels.GET_DISABLE_HARDWARE_ACCELERATION, (event) => {
     if (isFreeTubeUrl(event.senderFrame.url)) {
       return disableHardwareAcceleration
@@ -1698,9 +1549,6 @@ function runApp() {
               break
             case 'backendPreference':
               backendPreference = data.value
-              await setMenu()
-              break
-            case 'hidePlaylists':
               await setMenu()
               break
             case 'hideToTrayOnMinimize':
@@ -2347,9 +2195,6 @@ function runApp() {
   }
 
   async function setMenu() {
-    const sidenavSettings = baseHandlers.settings._findSidenavSettings()
-    const hidePlaylists = (await sidenavSettings.hidePlaylists)?.value
-
     const template = [
       ...process.platform === 'darwin'
         ? [
@@ -2571,7 +2416,7 @@ function runApp() {
             },
             type: 'normal'
           },
-          !hidePlaylists && {
+          {
             label: 'Playlists',
             click: (_menuItem, browserWindow, _event) => {
               navigateTo('/userplaylists', browserWindow)

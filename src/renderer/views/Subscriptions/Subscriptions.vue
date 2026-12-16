@@ -15,7 +15,6 @@
       >
         <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
         <div
-          v-if="!hideSubscriptionsVideos"
           ref="videosTab"
           class="tab"
           role="tab"
@@ -35,7 +34,6 @@
         </div>
         <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
         <div
-          v-if="!hideSubscriptionsCommunity"
           ref="communityTab"
           class="tab"
           role="tab"
@@ -85,16 +83,6 @@ import SubscriptionsPosts from '../../components/SubscriptionPosts/Subscriptions
 
 import store from '../../store/index'
 
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSubscriptionsVideos = computed(() => {
-  return store.getters.getHideSubscriptionsVideos
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSubscriptionsCommunity = computed(() => {
-  return store.getters.getHideSubscriptionsCommunity
-})
-
 /** @type {import('vue').Ref<'videos' | 'community' | null>} */
 const currentTab = ref('videos')
 
@@ -107,20 +95,8 @@ watch(currentTab, (value) => {
   }
 })
 
-const visibleTabs = computed(() => {
-  /** @type {('videos' | 'community')[]} */
-  const tabs = []
-
-  if (!hideSubscriptionsVideos.value) {
-    tabs.push('videos')
-  }
-
-  if (!hideSubscriptionsCommunity.value) {
-    tabs.push('community')
-  }
-
-  return tabs
-})
+/** @type {import('vue').ComputedRef<('videos' | 'community')[]>} */
+const visibleTabs = computed(() => ['videos', 'community'])
 
 watch(visibleTabs, (value) => {
   if (value.length === 0) {

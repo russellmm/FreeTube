@@ -50,7 +50,7 @@
 
         <div class="infoActionsContainer">
           <FtShareButton
-            v-if="!hideSharingActions && showShareMenu"
+            v-if="showShareMenu"
             :id="id"
             share-target-type="Channel"
             class="shareIcon"
@@ -306,11 +306,6 @@ const emit = defineEmits(['change-tab', 'search', 'subscribed'])
 /** @type {import('vue').ComputedRef<boolean>} */
 const hideChannelSubscriptions = computed(() => {
   return store.getters.getHideChannelSubscriptions
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSharingActions = computed(() => {
-  return store.getters.getHideSharingActions
 })
 
 const formattedSubCount = computed(() => {

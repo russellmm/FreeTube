@@ -377,18 +377,6 @@ const autoplayVideos = computed(() => {
   return store.getters.getAutoplayVideos
 })
 
-/** @type {import('vue').ComputedRef<boolean>} */
-const displayVideoPlayButton = computed(() => {
-  return store.getters.getDisplayVideoPlayButton
-})
-
-watch(displayVideoPlayButton, (newValue) => {
-  ui.configure({
-    bigButtons: newValue ? ['play_pause_buffering'] : [],
-    showBufferingSpinner: !newValue
-  })
-})
-
 /** @type {import('vue').ComputedRef<number>} */
 const defaultSkipInterval = computed(() => {
   return store.getters.getDefaultSkipInterval
@@ -411,17 +399,6 @@ const defaultQuality = computed(() => {
   return parseInt(value)
 })
 
-/** @type {import('vue').ComputedRef<boolean>} */
-const enterFullscreenOnDisplayRotate = computed(() => {
-  return store.getters.getEnterFullscreenOnDisplayRotate
-})
-
-watch(enterFullscreenOnDisplayRotate, (newValue) => {
-  ui.configure({
-    enableFullscreenOnRotation: newValue
-  })
-})
-
 const seekingIsPossible = computed(() => {
   if (props.manifestMimeType !== 'application/x-mpegurl') {
     return true
@@ -435,40 +412,23 @@ const seekingIsPossible = computed(() => {
     (match != null && parseInt(match[1] || '0') > 30)
 })
 
+// Playback speed runs from 0.25x to 2x in 0.25 steps
+const MAX_PLAYBACK_RATE = 2
+const PLAYBACK_RATE_STEP = 0.25
+
 /** @type {import('vue').ComputedRef<number>} */
 const defaultPlaybackRate = computed(() => {
   if (!seekingIsPossible.value) {
     return 1
   }
 
-  return store.getters.getDefaultPlayback
+  return Math.min(store.getters.getDefaultPlayback, MAX_PLAYBACK_RATE)
 })
 
 watch(defaultPlaybackRate, (newValue) => {
   if (video.value) {
     video.value.defaultPlaybackRate = newValue
   }
-})
-
-const maxVideoPlaybackRate = computed(() => {
-  return parseInt(store.getters.getMaxVideoPlaybackRate)
-})
-
-watch(maxVideoPlaybackRate, (newValue) => {
-  ui.configure({
-    playbackRateSliderMax: newValue
-  })
-})
-
-const videoPlaybackRateInterval = computed(() => {
-  return parseFloat(store.getters.getVideoPlaybackRateInterval)
-})
-
-watch(videoPlaybackRateInterval, (newValue) => {
-  ui.configure({
-    playbackRateSliderMin: newValue,
-    playbackRateSliderStep: newValue,
-  })
 })
 
 // 5 pills only as default for mobile
@@ -492,21 +452,6 @@ const screenshotFormat = computed(() => {
 /** @type {import('vue').ComputedRef<number>} */
 const screenshotQuality = computed(() => {
   return store.getters.getScreenshotQuality
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const videoVolumeMouseScroll = computed(() => {
-  return store.getters.getVideoVolumeMouseScroll
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const videoPlaybackRateMouseScroll = computed(() => {
-  return store.getters.getVideoPlaybackRateMouseScroll && seekingIsPossible.value
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const videoSkipMouseScroll = computed(() => {
-  return store.getters.getVideoSkipMouseScroll
 })
 
 /** @type {import('vue').ComputedRef<any[]>} */
@@ -936,14 +881,14 @@ function configureUI(firstTime = false) {
         ]
       },
 
-      // these have their own watchers
-      bigButtons: displayVideoPlayButton.value ? ['play_pause_buffering'] : [],
-      showBufferingSpinner: !displayVideoPlayButton.value,
-      enableFullscreenOnRotation: enterFullscreenOnDisplayRotate.value,
-      playbackRateSliderMax: maxVideoPlaybackRate.value,
-      playbackRateSliderMin: videoPlaybackRateInterval.value,
-      playbackRateSliderStep: videoPlaybackRateInterval.value,
+      bigButtons: [],
+      showBufferingSpinner: true,
+      enableFullscreenOnRotation: false,
+      playbackRateSliderMax: MAX_PLAYBACK_RATE,
+      playbackRateSliderMin: PLAYBACK_RATE_STEP,
+      playbackRateSliderStep: PLAYBACK_RATE_STEP,
       playbackRates: playbackRates,
+      // this one has its own watcher
       tapSeekDistance: defaultSkipInterval.value,
 
       showUIOnPaused: false,
@@ -972,66 +917,9 @@ function configureUI(firstTime = false) {
   }
 }
 
-/**
- * @param {WheelEvent} event
- */
-function handleControlsContainerWheel(event) {
-  /** @type {DOMTokenList} */
-  const classList = event.target.classList
-
-  if (classList.contains('shaka-scrim-container') ||
-    classList.contains('shaka-fast-forward-container') ||
-    classList.contains('shaka-rewind-container') ||
-    classList.contains('shaka-play-button-container') ||
-    classList.contains('shaka-play-button') ||
-    classList.contains('shaka-controls-container') ||
-    classList.contains('shaka-spacer')) {
-    //
-
-    if (event.ctrlKey || event.metaKey) {
-      if (videoPlaybackRateMouseScroll.value && canSeek()) {
-        mouseScrollPlaybackRateHandler(event)
-      }
-    } else {
-      if (videoVolumeMouseScroll.value) {
-        mouseScrollVolumeHandler(event)
-      } else if (videoSkipMouseScroll.value && canSeek()) {
-        mouseScrollSkipHandler(event)
-      }
-    }
-  }
-}
-
-/**
- * @param {MouseEvent} event
- */
-function handleControlsContainerClick(event) {
-  if (event.ctrlKey || event.metaKey) {
-    // stop shaka-player's click handler firing
-    event.stopPropagation()
-
-    player.cancelTrickPlay()
-
-    showValueChange(`${defaultPlaybackRate.value}x`)
-  }
-}
-
 function addUICustomizations() {
   /** @type {HTMLDivElement} */
   const controlsContainer = ui.getControls().getControlsContainer()
-
-  controlsContainer.removeEventListener('wheel', handleControlsContainerWheel)
-  controlsContainer.removeEventListener('click', handleControlsContainerClick, true)
-
-  if (!useVrMode.value) {
-    if (videoVolumeMouseScroll.value || videoSkipMouseScroll.value || videoPlaybackRateMouseScroll.value) {
-      controlsContainer.addEventListener('wheel', handleControlsContainerWheel)
-    }
-
-    if (videoPlaybackRateMouseScroll.value && canSeek()) {
-      controlsContainer.addEventListener('click', handleControlsContainerClick, true)
-    }
-  }
 
   // title overlay when the video is fullscreened
   // placing this inside the controls container so that we can fade it in and out at the same time as the controls
@@ -1060,24 +948,6 @@ function addUICustomizations() {
 }
 
 watch(uiConfig, (newValue, oldValue) => {
-  if (newValue !== oldValue && ui) {
-    configureUI()
-  }
-})
-
-watch(videoVolumeMouseScroll, (newValue, oldValue) => {
-  if (newValue !== oldValue && ui) {
-    configureUI()
-  }
-})
-
-watch(videoPlaybackRateMouseScroll, (newValue, oldValue) => {
-  if (newValue !== oldValue && ui) {
-    configureUI()
-  }
-})
-
-watch(videoSkipMouseScroll, (newValue, oldValue) => {
   if (newValue !== oldValue && ui) {
     configureUI()
   }
@@ -2015,13 +1885,12 @@ function changePlayBackRate(delta, snapToClosestInterval = false) {
 
   if (snapToClosestInterval) {
     const currentPlaybackRate = player.getPlaybackRate()
-    const videoPlaybackRateIntervalVal = videoPlaybackRateInterval.value
 
     // Modified from https://github.com/shaka-project/shaka-player/blob/v5.3.2/ui/playback_rate_selection.js#L206-L221
-    const min = videoPlaybackRateInterval.value
-    const max = maxVideoPlaybackRate.value
+    const min = PLAYBACK_RATE_STEP
+    const max = MAX_PLAYBACK_RATE
     const current = currentPlaybackRate
-    const step = videoPlaybackRateIntervalVal
+    const step = PLAYBACK_RATE_STEP
     // Snap current rate to the nearest step grid point, then apply delta.
     // Slightly different from `shaka-player
     // When delta > 0, snap to lower number & vice versa (by adding or subtracting 0.001
@@ -2036,7 +1905,7 @@ function changePlayBackRate(delta, snapToClosestInterval = false) {
 
   // The following error is thrown if you go below 0.07:
   // The provided playback rate (0.05) is not in the supported playback range.
-  if (newPlaybackRate > 0.07 && newPlaybackRate <= maxVideoPlaybackRate.value) {
+  if (newPlaybackRate > 0.07 && newPlaybackRate <= MAX_PLAYBACK_RATE) {
     if (newPlaybackRate === defaultPlaybackRate.value) {
       player.cancelTrickPlay()
     } else {
@@ -2103,101 +1972,6 @@ function seekBySeconds(seconds, canSeekResult = false, showPopUp = false) {
 }
 
 // #endregion mouse and keyboard helpers
-
-// #region mouse scroll handlers
-
-const mouseScrollThrottleWaitMs = 200
-
-/**
- * @param {WheelEvent} event
- */
-function mouseScrollPlaybackRate(event) {
-  if ((event.deltaY < 0 || event.deltaX > 0)) {
-    changePlayBackRate(0.05)
-  } else if ((event.deltaY > 0 || event.deltaX < 0)) {
-    changePlayBackRate(-0.05)
-  }
-}
-const mouseScrollPlaybackRateThrottle = throttle(mouseScrollPlaybackRate, mouseScrollThrottleWaitMs)
-/**
- * @param {WheelEvent} event
- */
-function mouseScrollPlaybackRateHandler(event) {
-  event.preventDefault()
-
-  // Touchpad scroll = small deltaX/deltaY
-  if (Math.abs(event.deltaX) <= 5 && Math.abs(event.deltaY) <= 5) {
-    mouseScrollPlaybackRateThrottle(event)
-  } else {
-    mouseScrollPlaybackRate(event)
-  }
-}
-
-/**
- * @param {WheelEvent} event
- */
-function mouseScrollSkip(event) {
-  if ((event.deltaY < 0 || event.deltaX > 0)) {
-    seekBySeconds(defaultSkipInterval.value * player.getPlaybackRate(), true)
-  } else if ((event.deltaY > 0 || event.deltaX < 0)) {
-    seekBySeconds(-defaultSkipInterval.value * player.getPlaybackRate(), true)
-  }
-}
-const mouseScrollSkipThrottle = throttle(mouseScrollSkip, mouseScrollThrottleWaitMs)
-/**
- * @param {WheelEvent} event
- */
-function mouseScrollSkipHandler(event) {
-  if (canSeek()) {
-    event.preventDefault()
-
-    // Touchpad scroll = small deltaX/deltaY
-    if (Math.abs(event.deltaX) <= 5 && Math.abs(event.deltaY) <= 5) {
-      mouseScrollSkipThrottle(event)
-    } else {
-      mouseScrollSkip(event)
-    }
-  }
-}
-
-/**
- * @param {WheelEvent} event
- */
-function mouseScrollVolume(event) {
-  const video_ = video.value
-
-  if (video_.muted && (event.deltaY < 0 || event.deltaX > 0)) {
-    video_.muted = false
-    video_.volume = 0
-  }
-
-  if (!video_.muted) {
-    if ((event.deltaY < 0 || event.deltaX > 0)) {
-      changeVolume(0.05)
-    } else if ((event.deltaY > 0 || event.deltaX < 0)) {
-      changeVolume(-0.05)
-    }
-  }
-}
-const mouseScrollVolumeThrottle = throttle(mouseScrollVolume, mouseScrollThrottleWaitMs)
-/**
- * @param {WheelEvent} event
- */
-function mouseScrollVolumeHandler(event) {
-  if (!event.ctrlKey && !event.metaKey) {
-    event.preventDefault()
-    event.stopPropagation()
-
-    // Touchpad scroll = small deltaX/deltaY
-    if (Math.abs(event.deltaX) <= 5 && Math.abs(event.deltaY) <= 5) {
-      mouseScrollVolumeThrottle(event)
-    } else {
-      mouseScrollVolume(event)
-    }
-  }
-}
-
-// #endregion mouse scroll handlers
 
 // #region keyboard shortcuts
 
@@ -2394,13 +2168,13 @@ function keyboardShortcutHandler(event) {
     case KeyboardShortcuts.VIDEO_PLAYER.PLAYBACK.DECREASE_VIDEO_SPEED_ALT:
       // Decrease playback rate by user configured interval
       event.preventDefault()
-      changePlayBackRate(-videoPlaybackRateInterval.value, true)
+      changePlayBackRate(-PLAYBACK_RATE_STEP, true)
       break
     case KeyboardShortcuts.VIDEO_PLAYER.PLAYBACK.INCREASE_VIDEO_SPEED:
     case KeyboardShortcuts.VIDEO_PLAYER.PLAYBACK.INCREASE_VIDEO_SPEED_ALT:
       // Increase playback rate by user configured interval
       event.preventDefault()
-      changePlayBackRate(videoPlaybackRateInterval.value, true)
+      changePlayBackRate(PLAYBACK_RATE_STEP, true)
       break
     case KeyboardShortcuts.VIDEO_PLAYER.GENERAL.CAPTIONS: {
       // Toggle caption/subtitles

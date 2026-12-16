@@ -161,7 +161,6 @@ const state = {
   autoplayVideos: true,
   backendFallback: false,
   backendPreference: !process.env.SUPPORTS_LOCAL_API ? 'invidious' : 'local',
-  barColor: false,
   checkForUpdates: true,
   baseTheme: 'system',
   mainColor: 'Red',
@@ -173,44 +172,24 @@ const state = {
   defaultSkipInterval: 5,
   defaultViewingMode: 'default',
   defaultVideoFormat: 'dash',
-  disableSmoothScrolling: false,
-  displayVideoPlayButton: false,
   enableSearchSuggestions: true,
   enableSubtitlesByDefault: false,
-  enterFullscreenOnDisplayRotate: false,
   externalLinkHandling: '',
   expandSideBar: false,
-  hideActiveSubscriptions: false,
-  hideChannelCommunity: false,
-  hideChannelHome: false,
-  hideChannelPlaylists: false,
-  hideChannelReleases: false,
-  hideChannelPodcasts: false,
-  hideChannelCourses: false,
-  hideChannelShows: false,
   hideChannelSubscriptions: false,
-  hideFeaturedChannels: false,
   channelsHidden: '[]',
   forbiddenTitles: '[]',
   showAddedChannelsHidden: true,
   showAddedForbiddenTitles: true,
   hideVideoDescription: false,
   hideLiveStreams: false,
-  hideHeaderLogo: false,
-  hidePlaylists: false,
-  hideSharingActions: false,
-  hideSubscriptionsVideos: false,
-  hideSubscriptionsCommunity: false,
   hideUpcomingPremieres: false,
   hideVideoLikesAndDislikes: false,
   hideVideoViews: false,
-  hideWatchedSubs: false,
   unsubscriptionPopupStatus: false,
   hideLabelsSideBar: false,
-  showDistractionFreeTitles: false,
   landingPage: 'subscriptions',
   listType: 'grid',
-  maxVideoPlaybackRate: 3,
   onlyShowLatestFromChannel: false,
   onlyShowLatestFromChannelNumber: 1,
   openDeepLinksInNewWindow: false,
@@ -260,10 +239,6 @@ const state = {
   useRssFeeds: false,
   useSponsorBlock: false,
   useYoutubePlayerFallback: false,
-  videoVolumeMouseScroll: false,
-  videoPlaybackRateMouseScroll: false,
-  videoSkipMouseScroll: false,
-  videoPlaybackRateInterval: 0.25,
   enableScreenshot: false,
   screenshotMode: 'prompt_folder',
   screenshotFormat: 'png',
@@ -376,26 +351,12 @@ const sideEffectHandlers = {
     }
   },
 
-  maxVideoPlaybackRate: ({ dispatch, state }, value) => {
-    if (state.defaultPlayback > value) {
-      dispatch('updateDefaultPlayback', value)
-    }
-  },
-
-  videoPlaybackRateInterval: ({ dispatch, state }, value) => {
-    const correctedDefaultPlaybackRate = value * Math.round(state.defaultPlayback / value)
-
-    if (state.defaultPlayback !== correctedDefaultPlaybackRate) {
-      dispatch('updateDefaultPlayback', correctedDefaultPlaybackRate)
-    }
-  },
 }
 
 const settingsWithSideEffects = Object.keys(sideEffectHandlers)
 
 export const NON_TRANSFERABLE_SETTINGS = new Set([
   /* Depends on process.env.IS_ELECTRON */
-  'disableSmoothScrolling',
   'hideToTrayOnMinimize',
   'screenshotAskPath',
   'screenshotFolderPath',
@@ -411,7 +372,9 @@ const customState = {
 
 const customGetters = {
   getDefaultPlayback(state) {
-    return Math.round((state['defaultPlayback'] + Number.EPSILON) * 100) / 100
+    // Playback speed is limited to 0.25x - 2x in 0.25 steps; older settings may hold other values
+    const rate = Math.round(state['defaultPlayback'] * 4) / 4
+    return Math.min(Math.max(rate, 0.25), 2)
   },
 
   getChannelsHiddenIdSet(state) {

@@ -48,6 +48,15 @@
           :compact="true"
           @change="updateHideToTrayOnMinimize"
         />
+        <FtToggleSwitch
+          v-if="USING_ELECTRON"
+          :label="t('Settings.Experimental Settings.Disable Hardware Acceleration')"
+          :default-value="disableHardwareAcceleration"
+          :disabled="disableHardwareAccelerationLoading"
+          :compact="true"
+          :tooltip="t('Tooltips.Experimental Settings.Disable Hardware Acceleration')"
+          @change="handleToggleDisableHardwareAcceleration"
+        />
       </div>
     </div>
     <div class="switchGrid">
@@ -145,6 +154,13 @@
         />
       </FtFlexBox>
     </div>
+    <FtPrompt
+      v-if="showRestartPrompt"
+      :label="t('Settings[\'The app needs to restart for changes to take effect. Restart and apply change?\']')"
+      :option-names="[t('Yes, Restart'), t('Cancel')]"
+      :option-values="['restart', 'cancel']"
+      @click="handleRestartPrompt"
+    />
   </FtSettingsSection>
 </template>
 
@@ -159,6 +175,7 @@ import FtInput from '../FtInput/FtInput.vue'
 import FtToggleSwitch from '../FtToggleSwitch/FtToggleSwitch.vue'
 import FtFlexBox from '../ft-flex-box/ft-flex-box.vue'
 import FtButton from '../FtButton/FtButton.vue'
+import FtPrompt from '../FtPrompt/FtPrompt.vue'
 
 import store from '../../store/index'
 
@@ -181,6 +198,41 @@ if (process.env.IS_ELECTRON && process.platform === 'linux') {
   onMounted(async () => {
     isLinuxWayland.value = await window.ftElectron.isWaylandPlatform()
   })
+}
+
+// Hardware acceleration is switched by a marker file read at startup, so a change needs a restart
+const disableHardwareAccelerationLoading = ref(true)
+const disableHardwareAcceleration = ref(false)
+let disableHardwareAccelerationRunningState = false
+const showRestartPrompt = ref(false)
+
+if (process.env.IS_ELECTRON) {
+  onMounted(async () => {
+    disableHardwareAcceleration.value = disableHardwareAccelerationRunningState =
+      await window.ftElectron.getDisableHardwareAcceleration()
+    disableHardwareAccelerationLoading.value = false
+  })
+}
+
+/**
+ * @param {boolean} value
+ */
+function handleToggleDisableHardwareAcceleration(value) {
+  disableHardwareAcceleration.value = value
+  showRestartPrompt.value = true
+}
+
+/**
+ * @param {'restart' | 'cancel' | null} value
+ */
+function handleRestartPrompt(value) {
+  showRestartPrompt.value = false
+
+  if (value === 'restart' && disableHardwareAcceleration.value !== disableHardwareAccelerationRunningState) {
+    window.ftElectron.toggleDisableHardwareAcceleration()
+  } else {
+    disableHardwareAcceleration.value = disableHardwareAccelerationRunningState
+  }
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */
@@ -272,9 +324,6 @@ function updateBackendPreference(value) {
   store.dispatch('updateBackendPreference', value)
 }
 
-/** @type {import('vue').ComputedRef<boolean>} */
-const hidePlaylists = computed(() => store.getters.getHidePlaylists)
-
 const INCLUDED_DEFAULT_PAGE_NAMES = [
   'subscriptions',
   'subscribedChannels',
@@ -285,13 +334,7 @@ const INCLUDED_DEFAULT_PAGE_NAMES = [
 ]
 
 const defaultPages = computed(() => {
-  let includedPageNames = INCLUDED_DEFAULT_PAGE_NAMES
-
-  if (hidePlaylists.value) {
-    includedPageNames = includedPageNames.filter((pageName) => pageName !== 'userPlaylists')
-  }
-
-  return router.getRoutes().filter((route) => includedPageNames.includes(route.name))
+  return router.getRoutes().filter((route) => INCLUDED_DEFAULT_PAGE_NAMES.includes(route.name))
 })
 
 const defaultPageNames = computed(() => defaultPages.value.map((route) => translateWindowTitle(route.meta.title)))

@@ -30,9 +30,6 @@ const IpcChannels = {
   SYNC_PLAYLISTS: 'sync-playlists',
   SYNC_SUBSCRIPTION_CACHE: 'sync-subscription-cache',
 
-  GET_REPLACE_HTTP_CACHE: 'get-replace-http-cache',
-  TOGGLE_REPLACE_HTTP_CACHE: 'toggle-replace-http-cache',
-
   GET_DISABLE_HARDWARE_ACCELERATION: 'get-disable-hardware-acceleration',
   TOGGLE_DISABLE_HARDWARE_ACCELERATION: 'toggle-disable-hardware-acceleration',
 

@@ -21,19 +21,6 @@
           :default-value="hideChannelSubscriptions"
           @change="updateHideChannelSubscriptions"
         />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Sharing Actions')"
-          :compact="true"
-          :default-value="hideSharingActions"
-          @change="updateHideSharingActions"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Videos on Watch')"
-          :default-value="hideWatchedSubs"
-          :compact="true"
-          :tooltip="t('Tooltips.Distraction Free Settings.Hide Videos on Watch')"
-          @change="updateHideWatchedSubs"
-        />
       </div>
       <div class="switchColumn">
         <FtToggleSwitch
@@ -47,12 +34,6 @@
           :compact="true"
           :default-value="hideUpcomingPremieres"
           @change="updateHideUpcomingPremieres"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Display Titles Without Excessive Capitalisation')"
-          :compact="true"
-          :default-value="showDistractionFreeTitles"
-          @change="updateShowDistractionFreeTitles"
         />
       </div>
     </div>
@@ -88,109 +69,6 @@
         @toggle-show-tags="handleAddedForbiddenTitles"
       />
     </FtFlexBox>
-    <h4
-      class="groupTitle"
-    >
-      {{ t('Settings.Distraction Free Settings.Sections.Side Bar') }}
-    </h4>
-    <div class="switchColumnGrid">
-      <div class="switchColumn">
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Playlists')"
-          :compact="true"
-          :default-value="hidePlaylists"
-          @change="updateHidePlaylists"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Active Subscriptions')"
-          :compact="true"
-          :default-value="hideActiveSubscriptions"
-          @change="updateHideActiveSubscriptions"
-        />
-      </div>
-    </div>
-    <h4
-      class="groupTitle"
-    >
-      {{ t('Settings.Distraction Free Settings.Sections.Subscriptions Page') }}
-    </h4>
-    <div class="switchColumnGrid">
-      <div class="switchColumn">
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Subscriptions Videos')"
-          :compact="true"
-          :default-value="hideSubscriptionsVideos"
-          @change="updateHideSubscriptionsVideos"
-        />
-      </div>
-      <div class="switchColumn">
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Subscriptions Posts')"
-          :compact="true"
-          :default-value="hideSubscriptionsCommunity"
-          @change="updateHideSubscriptionsCommunity"
-        />
-      </div>
-    </div>
-    <h4
-      class="groupTitle"
-    >
-      {{ t('Settings.Distraction Free Settings.Sections.Channel Page') }}
-    </h4>
-    <div class="switchColumnGrid">
-      <div class="switchColumn">
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Channel Home')"
-          :compact="true"
-          :default-value="hideChannelHome"
-          @change="updateHideChannelHome"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Channel Playlists')"
-          :compact="true"
-          :default-value="hideChannelPlaylists"
-          @change="updateHideChannelPlaylists"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Channel Podcasts')"
-          :compact="true"
-          :default-value="hideChannelPodcasts"
-          @change="updateHideChannelPodcasts"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Channel Shows')"
-          :compact="true"
-          :default-value="hideChannelShows"
-          @change="updateHideChannelShows"
-        />
-      </div>
-      <div class="switchColumn">
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Channel Posts')"
-          :compact="true"
-          :default-value="hideChannelCommunity"
-          @change="updateHideChannelCommunity"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Featured Channels')"
-          :compact="true"
-          :default-value="hideFeaturedChannels"
-          @change="updateHideFeaturedChannels"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Channel Releases')"
-          :compact="true"
-          :default-value="hideChannelReleases"
-          @change="updateHideChannelReleases"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Channel Courses')"
-          :compact="true"
-          :default-value="hideChannelCourses"
-          @change="updateHideChannelCourses"
-        />
-      </div>
-    </div>
     <h4
       class="groupTitle"
     >
@@ -275,26 +153,6 @@ function updateHideChannelSubscriptions(value) {
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const hidePlaylists = computed(() => store.getters.getHidePlaylists)
-
-/**
- * @param {boolean} value
- */
-function updateHidePlaylists(value) {
-  store.dispatch('updateHidePlaylists', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideActiveSubscriptions = computed(() => store.getters.getHideActiveSubscriptions)
-
-/**
- * @param {boolean} value
- */
-function updateHideActiveSubscriptions(value) {
-  store.dispatch('updateHideActiveSubscriptions', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
 const hideVideoDescription = computed(() => store.getters.getHideVideoDescription)
 
 /**
@@ -322,126 +180,6 @@ const hideUpcomingPremieres = computed(() => store.getters.getHideUpcomingPremie
  */
 function updateHideUpcomingPremieres(value) {
   store.dispatch('updateHideUpcomingPremieres', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSharingActions = computed(() => store.getters.getHideSharingActions)
-
-/**
- * @param {boolean} value
- */
-function updateHideSharingActions(value) {
-  store.dispatch('updateHideSharingActions', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideFeaturedChannels = computed(() => store.getters.getHideFeaturedChannels)
-
-/**
- * @param {boolean} value
- */
-function updateHideFeaturedChannels(value) {
-  store.dispatch('updateHideFeaturedChannels', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelPlaylists = computed(() => store.getters.getHideChannelPlaylists)
-
-/**
- * @param {boolean} value
- */
-function updateHideChannelPlaylists(value) {
-  store.dispatch('updateHideChannelPlaylists', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelPodcasts = computed(() => store.getters.getHideChannelPodcasts)
-
-/**
- * @param {boolean} value
- */
-function updateHideChannelPodcasts(value) {
-  store.dispatch('updateHideChannelPodcasts', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelReleases = computed(() => store.getters.getHideChannelReleases)
-
-/**
- * @param {boolean} value
- */
-function updateHideChannelReleases(value) {
-  store.dispatch('updateHideChannelReleases', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelCourses = computed(() => store.getters.getHideChannelCourses)
-
-/**
- * @param {boolean} value
- */
-function updateHideChannelCourses(value) {
-  store.dispatch('updateHideChannelCourses', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelShows = computed(() => store.getters.getHideChannelShows)
-
-/**
- * @param {boolean} value
- */
-function updateHideChannelShows(value) {
-  store.dispatch('updateHideChannelShows', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelCommunity = computed(() => store.getters.getHideChannelCommunity)
-
-/**
- * @param {boolean} value
- */
-function updateHideChannelCommunity(value) {
-  store.dispatch('updateHideChannelCommunity', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelHome = computed(() => store.getters.getHideChannelHome)
-
-/**
- * @param {boolean} value
- */
-function updateHideChannelHome(value) {
-  store.dispatch('updateHideChannelHome', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSubscriptionsVideos = computed(() => store.getters.getHideSubscriptionsVideos)
-
-/**
- * @param {boolean} value
- */
-function updateHideSubscriptionsVideos(value) {
-  store.dispatch('updateHideSubscriptionsVideos', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSubscriptionsCommunity = computed(() => store.getters.getHideSubscriptionsCommunity)
-
-/**
- * @param {boolean} value
- */
-function updateHideSubscriptionsCommunity(value) {
-  store.dispatch('updateHideSubscriptionsCommunity', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const showDistractionFreeTitles = computed(() => store.getters.getShowDistractionFreeTitles)
-
-/**
- * @param {boolean} value
- */
-function updateShowDistractionFreeTitles(value) {
-  store.dispatch('updateShowDistractionFreeTitles', value)
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */
@@ -484,16 +222,6 @@ const forbiddenTitles = computed(() => JSON.parse(store.getters.getForbiddenTitl
  */
 function handleForbiddenTitles(value) {
   store.dispatch('updateForbiddenTitles', JSON.stringify(value))
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideWatchedSubs = computed(() => store.getters.getHideWatchedSubs)
-
-/**
- * @param {boolean} value
- */
-function updateHideWatchedSubs(value) {
-  store.dispatch('updateHideWatchedSubs', value)
 }
 
 onMounted(() => {

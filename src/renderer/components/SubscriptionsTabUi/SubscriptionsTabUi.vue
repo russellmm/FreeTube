@@ -145,14 +145,6 @@ const fetchSubscriptionsAutomatically = computed(() => {
   return store.getters.getFetchSubscriptionsAutomatically
 })
 
-const historyCacheById = computed(() => {
-  return store.getters.getHistoryCacheById
-})
-
-const hideWatchedSubs = computed(() => {
-  return store.getters.getHideWatchedSubs
-})
-
 const onlyShowLatestFromChannel = computed(() => {
   return store.getters.getOnlyShowLatestFromChannel
 })
@@ -167,12 +159,6 @@ const filteredVideoList = computed(() => {
   }
 
   let videoList = props.videoList
-
-  if (hideWatchedSubs.value) {
-    videoList = videoList.filter((video) => {
-      return historyCacheById.value[video.videoId] === undefined
-    })
-  }
 
   if (onlyShowLatestFromChannel.value) {
     const authors = new Map()

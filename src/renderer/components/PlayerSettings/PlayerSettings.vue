@@ -18,28 +18,6 @@
           :default-value="enableSubtitlesByDefault"
           @change="updateEnableSubtitlesByDefault"
         />
-        <FtToggleSwitch
-          :label="t('Settings.Player Settings.Scroll Volume Over Video Player')"
-          :compact="true"
-          :disabled="videoSkipMouseScroll"
-          :default-value="videoVolumeMouseScroll"
-          @change="updateVideoVolumeMouseScroll"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Player Settings.Scroll Playback Rate Over Video Player')"
-          :compact="true"
-          :default-value="videoPlaybackRateMouseScroll"
-          :tooltip="t('Tooltips.Player Settings.Scroll Playback Rate Over Video Player')"
-          @change="updateVideoPlaybackRateMouseScroll"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Player Settings.Skip by Scrolling Over Video Player')"
-          :compact="true"
-          :disabled="videoVolumeMouseScroll"
-          :default-value="videoSkipMouseScroll"
-          :tooltip="t('Tooltips.Player Settings.Skip by Scrolling Over Video Player')"
-          @change="updateVideoSkipMouseScroll"
-        />
       </div>
       <div class="switchColumn">
         <FtToggleSwitch
@@ -47,18 +25,6 @@
           :compact="true"
           :default-value="autoplayVideos"
           @change="updateAutoplayVideos"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Player Settings.Display Play Button In Video Player')"
-          :compact="true"
-          :default-value="displayVideoPlayButton"
-          @change="updateDisplayVideoPlayButton"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Player Settings.Enter Fullscreen on Display Rotate')"
-          :compact="true"
-          :default-value="enterFullscreenOnDisplayRotate"
-          @change="updateEnterFullscreenOnDisplayRotate"
         />
       </div>
     </div>
@@ -89,14 +55,6 @@
         :icon="['fas', 'photo-film']"
         @change="updateDefaultQuality"
       />
-      <FtSelect
-        :placeholder="t('Settings.Player Settings.Video Playback Rate Interval')"
-        :value="videoPlaybackRateIntervalString"
-        :select-names="PLAYBACK_RATE_INTERVAL_VALUES"
-        :select-values="PLAYBACK_RATE_INTERVAL_VALUES"
-        :icon="['fas', 'gauge']"
-        @change="updateVideoPlaybackRateInterval"
-      />
     </FtFlexBox>
     <FtFlexBox>
       <FtSlider
@@ -120,20 +78,11 @@
       <FtSlider
         :label="t('Settings.Player Settings.Default Playback Rate')"
         :default-value="defaultPlayback"
-        :min-value="videoPlaybackRateInterval"
-        :max-value="maxVideoPlaybackRate"
-        :step="videoPlaybackRateInterval"
+        :min-value="0.25"
+        :max-value="2"
+        :step="0.25"
         value-extension="x"
         @change="updateDefaultPlayback"
-      />
-      <FtSlider
-        :label="t('Settings.Player Settings.Max Video Playback Rate')"
-        :default-value="maxVideoPlaybackRate"
-        :min-value="2"
-        :max-value="10"
-        :step="1"
-        value-extension="x"
-        @change="updateMaxVideoPlaybackRate"
       />
     </FtFlexBox>
     <br>
@@ -273,36 +222,6 @@ function updateEnableSubtitlesByDefault(value) {
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const videoVolumeMouseScroll = computed(() => store.getters.getVideoVolumeMouseScroll)
-
-/**
- * @param {boolean} value
- */
-function updateVideoVolumeMouseScroll(value) {
-  store.dispatch('updateVideoVolumeMouseScroll', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const videoPlaybackRateMouseScroll = computed(() => store.getters.getVideoPlaybackRateMouseScroll)
-
-/**
- * @param {boolean} value
- */
-function updateVideoPlaybackRateMouseScroll(value) {
-  store.dispatch('updateVideoPlaybackRateMouseScroll', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const videoSkipMouseScroll = computed(() => store.getters.getVideoSkipMouseScroll)
-
-/**
- * @param {boolean} value
- */
-function updateVideoSkipMouseScroll(value) {
-  store.dispatch('updateVideoSkipMouseScroll', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
 const autoplayVideos = computed(() => store.getters.getAutoplayVideos)
 
 /**
@@ -310,26 +229,6 @@ const autoplayVideos = computed(() => store.getters.getAutoplayVideos)
  */
 function updateAutoplayVideos(value) {
   store.dispatch('updateAutoplayVideos', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const displayVideoPlayButton = computed(() => store.getters.getDisplayVideoPlayButton)
-
-/**
- * @param {boolean} value
- */
-function updateDisplayVideoPlayButton(value) {
-  store.dispatch('updateDisplayVideoPlayButton', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const enterFullscreenOnDisplayRotate = computed(() => store.getters.getEnterFullscreenOnDisplayRotate)
-
-/**
- * @param {boolean} value
- */
-function updateEnterFullscreenOnDisplayRotate(value) {
-  store.dispatch('updateEnterFullscreenOnDisplayRotate', value)
 }
 
 const defaultViewingMode = computed(() => {
@@ -430,21 +329,6 @@ function updateDefaultQuality(value) {
   store.dispatch('updateDefaultQuality', value)
 }
 
-const PLAYBACK_RATE_INTERVAL_VALUES = ['0.1', '0.25', '0.5', '1']
-
-/** @type {import('vue').ComputedRef<number>} */
-const videoPlaybackRateInterval = computed(() => store.getters.getVideoPlaybackRateInterval)
-
-/** @type {import('vue').ComputedRef<string>} */
-const videoPlaybackRateIntervalString = computed(() => store.getters.getVideoPlaybackRateInterval.toString())
-
-/**
- * @param {string} value
- */
-function updateVideoPlaybackRateInterval(value) {
-  store.dispatch('updateVideoPlaybackRateInterval', parseFloat(value))
-}
-
 /** @type {import('vue').ComputedRef<number>} */
 const defaultSkipInterval = computed(() => store.getters.getDefaultSkipInterval)
 
@@ -473,16 +357,6 @@ const defaultPlayback = computed(() => store.getters.getDefaultPlayback)
  */
 function updateDefaultPlayback(value) {
   store.dispatch('updateDefaultPlayback', value)
-}
-
-/** @type {import('vue').ComputedRef<number>} */
-const maxVideoPlaybackRate = computed(() => store.getters.getMaxVideoPlaybackRate)
-
-/**
- * @param {number} value
- */
-function updateMaxVideoPlaybackRate(value) {
-  store.dispatch('updateMaxVideoPlaybackRate', value)
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */

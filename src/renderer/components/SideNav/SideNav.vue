@@ -51,7 +51,6 @@
         </p>
       </router-link>
       <router-link
-        v-if="!hidePlaylists"
         class="navOption mobileShow"
         role="button"
         to="/userplaylists"
@@ -139,7 +138,6 @@
       </router-link>
       <hr>
       <div
-        v-if="!hideActiveSubscriptions"
         class="mobileHidden"
       >
         <router-link
@@ -241,16 +239,6 @@ const activeSubscriptions = computed(() => {
   }
 
   return subscriptions
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hidePlaylists = computed(() => {
-  return store.getters.getHidePlaylists
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideActiveSubscriptions = computed(() => {
-  return store.getters.getHideActiveSubscriptions
 })
 
 /** @type {import('vue').ComputedRef<boolean>} */

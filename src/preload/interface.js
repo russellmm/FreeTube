@@ -67,19 +67,11 @@ export default {
   accountGetCookie: () => ipcRenderer.invoke(IpcChannels.ACCOUNT_GET_COOKIE),
   prepareYoutubeFallback: () => ipcRenderer.invoke(IpcChannels.YOUTUBE_FALLBACK_PREPARE),
 
-  getReplaceHttpCache: () => {
-    return ipcRenderer.invoke(IpcChannels.GET_REPLACE_HTTP_CACHE)
-  },
-
   /**
    * @returns {Promise<boolean>}
    */
   getDisableHardwareAcceleration: () => {
     return ipcRenderer.invoke(IpcChannels.GET_DISABLE_HARDWARE_ACCELERATION)
-  },
-
-  toggleReplaceHttpCache: () => {
-    ipcRenderer.send(IpcChannels.TOGGLE_REPLACE_HTTP_CACHE)
   },
 
   toggleDisableHardwareAcceleration: () => {

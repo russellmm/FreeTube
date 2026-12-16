@@ -1,7 +1,6 @@
 <template>
   <nav
     class="topNav"
-    :class="{ topNavBarColor: barColor }"
   >
     <div class="side">
       <button
@@ -66,7 +65,6 @@
         />
       </button>
       <RouterLink
-        v-if="!hideHeaderLogo"
         class="logo"
         dir="ltr"
         :title="headerLogoTitle"
@@ -149,12 +147,7 @@ const searchSuggestionsDataList = shallowRef([])
 const lastSuggestionQuery = ref('')
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const hideHeaderLogo = computed(() => store.getters.getHideHeaderLogo)
-/** @type {import('vue').ComputedRef<boolean>} */
 const enableSearchSuggestions = computed(() => store.getters.getEnableSearchSuggestions)
-/** @type {import('vue').ComputedRef<string>} */
-const barColor = computed(() => store.getters.getBarColor)
-
 const expandCollapseSideBarLabel = computed(() => {
   return store.getters.getIsSideNavOpen ? t('Compact side navigation') : t('Expand side navigation')
 })

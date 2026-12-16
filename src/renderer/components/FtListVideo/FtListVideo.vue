@@ -76,7 +76,6 @@
         @dragstart="onDragStart"
       >
         <FtIconButton
-          v-if="showPlaylists"
           :title="t('User Playlists.Add to Playlist')"
           :icon="['fas', 'plus']"
           class="addToPlaylistIcon"
@@ -86,7 +85,7 @@
           @click="togglePlaylistPrompt"
         />
         <FtIconButton
-          v-if="showPlaylists && isQuickBookmarkEnabled && quickBookmarkButtonEnabled"
+          v-if="isQuickBookmarkEnabled && quickBookmarkButtonEnabled"
           :title="quickBookmarkIconText"
           :icon="isInQuickBookmarkPlaylist ? ['fas', 'check'] : ['fas', 'bookmark']"
           class="quickBookmarkVideoIcon"
@@ -304,7 +303,6 @@ import {
   isNumberRounded,
   openExternalLink,
   showToast,
-  toDistractionFreeTitle,
   deepCopy,
   debounce
 } from '../../helpers/utils.js'
@@ -463,8 +461,6 @@ const backendPreference = computed(() => store.getters.getBackendPreference)
 /** @type {import('vue').ComputedRef<string>} */
 const currentInvidiousInstanceUrl = computed(() => store.getters.getCurrentInvidiousInstanceUrl)
 
-const showPlaylists = computed(() => !store.getters.getHidePlaylists)
-
 const inHistory = computed(() => {
   // When in the history page, showing relative dates isn't very useful.
   // We want to show the exact date instead
@@ -507,9 +503,6 @@ const playlistSharable = computed(() => {
 })
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const hideSharingActions = computed(() => store.getters.getHideSharingActions)
-
-/** @type {import('vue').ComputedRef<boolean>} */
 const showInvidiousShareOptions = computed(() => backendPreference.value === 'invidious' || store.getters.getBackendFallback)
 
 const dropdownOptions = computed(() => {
@@ -540,73 +533,71 @@ const dropdownOptions = computed(() => {
       })
     }
   }
-  if (!hideSharingActions.value) {
+  options.push(
+    {
+      type: 'divider'
+    },
+    {
+      label: t('Video.Copy YouTube Link'),
+      value: 'copyYoutube'
+    },
+    {
+      label: t('Video.Copy YouTube Embedded Player Link'),
+      value: 'copyYoutubeEmbed'
+    },
+    ...showInvidiousShareOptions.value
+      ? [{
+          label: t('Video.Copy Invidious Link'),
+          value: 'copyInvidious'
+        }]
+      : [],
+    {
+      type: 'divider'
+    },
+    {
+      label: t('Video.Open in YouTube'),
+      value: 'openYoutube'
+    },
+    {
+      label: t('Video.Open YouTube Embedded Player'),
+      value: 'openYoutubeEmbed'
+    },
+    ...showInvidiousShareOptions.value
+      ? [{
+          label: t('Video.Open in Invidious'),
+          value: 'openInvidious'
+        }]
+      : [],
+  )
+  if (channelId.value !== null) {
     options.push(
       {
         type: 'divider'
       },
       {
-        label: t('Video.Copy YouTube Link'),
-        value: 'copyYoutube'
-      },
-      {
-        label: t('Video.Copy YouTube Embedded Player Link'),
-        value: 'copyYoutubeEmbed'
+        label: t('Video.Copy YouTube Channel Link'),
+        value: 'copyYoutubeChannel'
       },
       ...showInvidiousShareOptions.value
         ? [{
-            label: t('Video.Copy Invidious Link'),
-            value: 'copyInvidious'
+            label: t('Video.Copy Invidious Channel Link'),
+            value: 'copyInvidiousChannel'
           }]
         : [],
       {
         type: 'divider'
       },
       {
-        label: t('Video.Open in YouTube'),
-        value: 'openYoutube'
-      },
-      {
-        label: t('Video.Open YouTube Embedded Player'),
-        value: 'openYoutubeEmbed'
+        label: t('Video.Open Channel in YouTube'),
+        value: 'openYoutubeChannel'
       },
       ...showInvidiousShareOptions.value
         ? [{
-            label: t('Video.Open in Invidious'),
-            value: 'openInvidious'
+            label: t('Video.Open Channel in Invidious'),
+            value: 'openInvidiousChannel'
           }]
         : [],
     )
-    if (channelId.value !== null) {
-      options.push(
-        {
-          type: 'divider'
-        },
-        {
-          label: t('Video.Copy YouTube Channel Link'),
-          value: 'copyYoutubeChannel'
-        },
-        ...showInvidiousShareOptions.value
-          ? [{
-              label: t('Video.Copy Invidious Channel Link'),
-              value: 'copyInvidiousChannel'
-            }]
-          : [],
-        {
-          type: 'divider'
-        },
-        {
-          label: t('Video.Open Channel in YouTube'),
-          value: 'openYoutubeChannel'
-        },
-        ...showInvidiousShareOptions.value
-          ? [{
-              label: t('Video.Open Channel in Invidious'),
-              value: 'openInvidiousChannel'
-            }]
-          : [],
-      )
-    }
   }
 
   if (channelId.value !== null) {
@@ -799,9 +790,6 @@ const watchedProgressSavingEnabled = computed(() => {
 /** @type {import('vue').ComputedRef<boolean>} */
 const saveVideoHistoryWithLastViewedPlaylist = computed(() => store.getters.getSaveVideoHistoryWithLastViewedPlaylist)
 
-/** @type {import('vue').ComputedRef<boolean>} */
-const showDistractionFreeTitles = computed(() => store.getters.getShowDistractionFreeTitles)
-
 /** @type {import('vue').ComputedRef<string>} */
 const displayTitle = computed(() => {
   let title_
@@ -811,11 +799,7 @@ const displayTitle = computed(() => {
     title_ = title.value
   }
 
-  if (showDistractionFreeTitles.value) {
-    return toDistractionFreeTitle(title_)
-  } else {
-    return title_
-  }
+  return title_
 })
 
 const displayDuration = computed(() => {

@@ -5,23 +5,10 @@
     <div class="switchColumnGrid">
       <div class="switchColumn">
         <FtToggleSwitch
-          :label="$t('Settings.Theme Settings.Match Top Bar with Main Color')"
-          compact
-          :default-value="barColor"
-          @change="updateBarColor"
-        />
-        <FtToggleSwitch
           :label="$t('Settings.Theme Settings.Expand Side Bar by Default')"
           compact
           :default-value="expandSideBar"
           @change="handleExpandSideBar"
-        />
-        <FtToggleSwitch
-          v-if="usingElectron"
-          :label="$t('Settings.Theme Settings.Disable Smooth Scrolling')"
-          compact
-          :default-value="disableSmoothScrollingToggleValue"
-          @change="handleRestartPrompt"
         />
       </div>
       <div class="switchColumn">
@@ -30,12 +17,6 @@
           compact
           :default-value="hideLabelsSideBar"
           @change="updateHideLabelsSideBar"
-        />
-        <FtToggleSwitch
-          :label="$t('Settings.Theme Settings.Hide FreeTube Header Logo')"
-          compact
-          :default-value="hideHeaderLogo"
-          @change="updateHideHeaderLogo"
         />
       </div>
     </div>
@@ -83,18 +64,11 @@
         @change="updateSecColor"
       />
     </FtFlexBox>
-    <FtPrompt
-      v-if="showRestartPrompt"
-      :label="$t('Settings[\'The app needs to restart for changes to take effect. Restart and apply change?\']')"
-      :option-names="restartPromptNames"
-      :option-values="RESTART_PROMPT_VALUES"
-      @click="handleSmoothScrolling"
-    />
   </FtSettingsSection>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import FtSettingsSection from './FtSettingsSection/FtSettingsSection.vue'
@@ -102,7 +76,6 @@ import FtSelect from './FtSelect/FtSelect.vue'
 import FtToggleSwitch from './FtToggleSwitch/FtToggleSwitch.vue'
 import FtSlider from './FtSlider/FtSlider.vue'
 import FtFlexBox from './ft-flex-box/ft-flex-box.vue'
-import FtPrompt from './FtPrompt/FtPrompt.vue'
 
 import store from '../store/index'
 import { UI_SCALE } from '../../constants.js'
@@ -173,18 +146,6 @@ const baseThemeNames = computed(() => [
 
 const COLOR_VALUES = colors.map(color => color.name)
 const colorNames = useColorTranslations()
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const barColor = computed(() => {
-  return store.getters.getBarColor
-})
-
-/**
- * @param {boolean} value
- */
-function updateBarColor(value) {
-  store.dispatch('updateBarColor', value)
-}
 
 /** @type {import('vue').ComputedRef<string>} */
 const baseTheme = computed(() => {
@@ -257,18 +218,6 @@ function updateHideLabelsSideBar(value) {
   store.dispatch('updateHideLabelsSideBar', value)
 }
 
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideHeaderLogo = computed(() => {
-  return store.getters.getHideHeaderLogo
-})
-
-/**
- * @param {boolean} value
- */
-function updateHideHeaderLogo(value) {
-  store.dispatch('updateHideHeaderLogo', value)
-}
-
 /** @type {import('vue').ComputedRef<number>} */
 const uiScale = computed(() => store.getters.getUiScale)
 
@@ -281,46 +230,4 @@ function updateUiScale(value) {
 
 /** @type {boolean} */
 const usingElectron = process.env.IS_ELECTRON
-
-const RESTART_PROMPT_VALUES = [
-  'restart',
-  'cancel'
-]
-
-const restartPromptNames = computed(() => [
-  t('Yes, Restart'),
-  t('Cancel')
-])
-
-/** @type {import('vue').Ref<boolean>} */
-const disableSmoothScrollingToggleValue = ref(store.getters.getDisableSmoothScrolling)
-const showRestartPrompt = ref(false)
-
-/**
- * @param {boolean} value
- */
-function handleRestartPrompt(value) {
-  disableSmoothScrollingToggleValue.value = value
-  showRestartPrompt.value = true
-}
-
-/**
- * @param {'restart' | 'cancel' | null} value
- */
-function handleSmoothScrolling(value) {
-  showRestartPrompt.value = false
-
-  if (value === null || value === 'cancel') {
-    disableSmoothScrollingToggleValue.value = !disableSmoothScrollingToggleValue.value
-    return
-  }
-
-  if (process.env.IS_ELECTRON) {
-    store.dispatch('updateDisableSmoothScrolling',
-      disableSmoothScrollingToggleValue.value
-    ).then(() => {
-      window.ftElectron.relaunch()
-    })
-  }
-}
 </script>

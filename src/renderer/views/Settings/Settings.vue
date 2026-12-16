@@ -167,7 +167,6 @@ import DataSettings from '../../components/DataSettings/DataSettings.vue'
 import DistractionSettings from '../../components/DistractionSettings/DistractionSettings.vue'
 import SponsorBlockSettings from '../../components/SponsorBlockSettings.vue'
 import AccountSettings from '../../components/AccountSettings/AccountSettings.vue'
-import ExperimentalSettings from '../../components/ExperimentalSettings/ExperimentalSettings.vue'
 import FtToggleSwitch from '../../components/FtToggleSwitch/FtToggleSwitch.vue'
 import FtButton from '../../components/FtButton/FtButton.vue'
 import FtCard from '../../components/ft-card/ft-card.vue'
@@ -257,11 +256,6 @@ const settingsComponentsData = computed(() => {
           title: 'YouTube Account',
           icon: ['fas', 'user-lock'],
           component: AccountSettings
-        }, {
-          type: 'experimental',
-          title: t('Settings.Experimental Settings.Experimental Settings'),
-          icon: ['fas', 'flask'],
-          component: ExperimentalSettings
         }]
       : []),
   ]

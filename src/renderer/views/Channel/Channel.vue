@@ -57,7 +57,7 @@
           @change="videoSortBy = $event"
         />
         <FtSelect
-          v-if="!hideChannelPlaylists && showPlaylistSortBy"
+          v-if="showPlaylistSortBy"
           v-show="currentTab === 'playlists' && latestPlaylists.length > 0"
           :value="playlistSortBy"
           :select-names="playlistSelectNames"
@@ -97,7 +97,7 @@
           </p>
         </FtFlexBox>
         <FtElementList
-          v-if="!hideChannelPodcasts && currentTab === 'podcasts'"
+          v-if="currentTab === 'podcasts'"
           id="podcastPanel"
           :data="latestPodcasts"
           :use-channels-hidden-preference="false"
@@ -105,14 +105,14 @@
           aria-labelledby="podcastsTab"
         />
         <FtFlexBox
-          v-if="!hideChannelPodcasts && currentTab === 'podcasts' && latestPodcasts.length === 0"
+          v-if="currentTab === 'podcasts' && latestPodcasts.length === 0"
         >
           <p class="message">
             {{ $t("Channel.Podcasts.This channel does not currently have any podcasts") }}
           </p>
         </FtFlexBox>
         <FtElementList
-          v-if="!hideChannelReleases && currentTab === 'releases'"
+          v-if="currentTab === 'releases'"
           id="releasePanel"
           :data="latestReleases"
           :use-channels-hidden-preference="false"
@@ -120,14 +120,14 @@
           aria-labelledby="releasesTab"
         />
         <FtFlexBox
-          v-if="!hideChannelReleases && currentTab === 'releases' && latestReleases.length === 0"
+          v-if="currentTab === 'releases' && latestReleases.length === 0"
         >
           <p class="message">
             {{ $t("Channel.Releases.This channel does not currently have any releases") }}
           </p>
         </FtFlexBox>
         <FtElementList
-          v-if="!hideChannelCourses && currentTab === 'courses'"
+          v-if="currentTab === 'courses'"
           id="coursesPanel"
           :data="latestCourses"
           :use-channels-hidden-preference="false"
@@ -135,14 +135,14 @@
           aria-labelledby="coursesTab"
         />
         <FtFlexBox
-          v-if="!hideChannelCourses && currentTab === 'courses' && latestCourses.length === 0"
+          v-if="currentTab === 'courses' && latestCourses.length === 0"
         >
           <p class="message">
             {{ $t("Channel.Courses.This channel does not currently have any courses") }}
           </p>
         </FtFlexBox>
         <FtElementList
-          v-if="!hideChannelShows && currentTab === 'shows'"
+          v-if="currentTab === 'shows'"
           id="showsPanel"
           :data="latestShows"
           :use-channels-hidden-preference="false"
@@ -150,14 +150,14 @@
           aria-labelledby="showsTab"
         />
         <FtFlexBox
-          v-if="!hideChannelShows && currentTab === 'shows' && latestShows.length === 0"
+          v-if="currentTab === 'shows' && latestShows.length === 0"
         >
           <p class="message">
             {{ $t("Channel.Shows.This channel does not currently have any shows") }}
           </p>
         </FtFlexBox>
         <FtElementList
-          v-if="!hideChannelPlaylists && currentTab === 'playlists'"
+          v-if="currentTab === 'playlists'"
           id="playlistPanel"
           :data="latestPlaylists"
           :use-channels-hidden-preference="false"
@@ -165,14 +165,14 @@
           aria-labelledby="playlistsTab"
         />
         <FtFlexBox
-          v-if="!hideChannelPlaylists && currentTab === 'playlists' && latestPlaylists.length === 0"
+          v-if="currentTab === 'playlists' && latestPlaylists.length === 0"
         >
           <p class="message">
             {{ $t("Channel.Playlists.This channel does not currently have any playlists") }}
           </p>
         </FtFlexBox>
         <FtElementList
-          v-if="!hideChannelCommunity && currentTab === 'community'"
+          v-if="currentTab === 'community'"
           id="communityPanel"
           class="communityPanel"
           :data="latestCommunityPosts"
@@ -182,7 +182,7 @@
           display="list"
         />
         <FtFlexBox
-          v-if="!hideChannelCommunity && currentTab === 'community' && latestCommunityPosts.length === 0"
+          v-if="currentTab === 'community' && latestCommunityPosts.length === 0"
         >
           <p class="message">
             {{ $t("Channel.Posts.This channel currently does not have any posts") }}
@@ -406,60 +406,12 @@ const isSubscribedInAnyProfile = computed(() => {
   return store.getters.getSubscribedChannelIdSet.has(id.value)
 })
 
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelHome = computed(() => store.getters.getHideChannelHome)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelPodcasts = computed(() => store.getters.getHideChannelPodcasts)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelReleases = computed(() => store.getters.getHideChannelReleases)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelCourses = computed(() => store.getters.getHideChannelCourses)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelShows = computed(() => store.getters.getHideChannelShows)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelPlaylists = computed(() => store.getters.getHideChannelPlaylists)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelCommunity = computed(() => store.getters.getHideChannelCommunity)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideWatchedSubs = computed(() => store.getters.getHideWatchedSubs)
-
 const tabInfoValues = computed(() => {
   const values = [...channelTabs.value]
 
-  // remove tabs from the array based on user settings
-  if (hideChannelHome.value || !homeData.value || homeData.value.length === 0) {
+  // remove the home tab when there is nothing to show on it
+  if (!homeData.value || homeData.value.length === 0) {
     removeFromArrayIfExists(values, 'home')
-  }
-
-  if (hideChannelPlaylists.value) {
-    removeFromArrayIfExists(values, 'playlists')
-  }
-
-  if (hideChannelCommunity.value) {
-    removeFromArrayIfExists(values, 'community')
-  }
-
-  if (hideChannelPodcasts.value) {
-    removeFromArrayIfExists(values, 'podcasts')
-  }
-
-  if (hideChannelReleases.value) {
-    removeFromArrayIfExists(values, 'releases')
-  }
-
-  if (hideChannelCourses.value) {
-    removeFromArrayIfExists(values, 'courses')
-  }
-
-  if (hideChannelShows.value) {
-    removeFromArrayIfExists(values, 'shows')
   }
 
   return values
@@ -719,9 +671,7 @@ async function getChannelLocal() {
 
     // we'll count it as home page if it's not video. This will help us support some special channels
     if ((channelInstance.has_home || channelInstance.tabs[0] !== 'Videos')) {
-      if (!hideChannelHome.value) {
-        tabs.push('home')
-      }
+      tabs.push('home')
       // we still parse the home page so we can set related channels
       getChannelHomeLocal()
     }
@@ -731,34 +681,32 @@ async function getChannelLocal() {
       getChannelVideosLocal()
     }
 
-    if (!hideChannelPodcasts.value && channelInstance.has_podcasts) {
+    if (channelInstance.has_podcasts) {
       tabs.push('podcasts')
       getChannelPodcastsLocal()
     }
 
-    if (!hideChannelReleases.value && (channelInstance.has_releases || isArtistTopicChannel.value)) {
+    if (channelInstance.has_releases || isArtistTopicChannel.value) {
       tabs.push('releases')
       getChannelReleasesLocal()
     }
 
-    if (!hideChannelCourses.value && channelInstance.has_shows) {
+    if (channelInstance.has_shows) {
       tabs.push('shows')
       getChannelShowsLocal()
     }
 
-    if (!hideChannelCourses.value && channelInstance.has_courses) {
+    if (channelInstance.has_courses) {
       tabs.push('courses')
       getChannelCoursesLocal()
     }
 
-    if (!hideChannelPlaylists.value) {
-      if (channelInstance.has_playlists) {
-        tabs.push('playlists')
-        getChannelPlaylistsLocal()
-      }
+    if (channelInstance.has_playlists) {
+      tabs.push('playlists')
+      getChannelPlaylistsLocal()
     }
 
-    if (!hideChannelCommunity.value && channelInstance.has_community) {
+    if (channelInstance.has_community) {
       tabs.push('community')
       getCommunityPostsLocal()
     }
@@ -858,9 +806,7 @@ function getChannelHomeLocal() {
       homeData_ = parseChannelHomeTab(homeTab, id.value, channelName.value)
     }
 
-    if (!hideChannelHome.value) {
-      homeData.value = homeData_
-    }
+    homeData.value = homeData_
 
     // parse related channels from home page data
     const relatedChannels_ = []
@@ -952,27 +898,27 @@ async function getChannelInfoInvidious() {
       channelInvidiousVideos()
     }
 
-    if (!hideChannelPodcasts.value && tabs.includes('podcasts')) {
+    if (tabs.includes('podcasts')) {
       channelInvidiousPodcasts()
     }
 
-    if (!hideChannelReleases.value && tabs.includes('releases')) {
+    if (tabs.includes('releases')) {
       channelInvidiousReleases()
     }
 
-    if (!hideChannelCourses.value && tabs.includes('courses')) {
+    if (tabs.includes('courses')) {
       channelInvidiousCourses()
     }
 
-    if (!hideChannelShows.value && tabs.includes('shows')) {
+    if (tabs.includes('shows')) {
       channelInvidiousShows()
     }
 
-    if (!hideChannelPlaylists.value && tabs.includes('playlists')) {
+    if (tabs.includes('playlists')) {
       getPlaylistsInvidious()
     }
 
-    if (!hideChannelCommunity.value && tabs.includes('community')) {
+    if (tabs.includes('community')) {
       getCommunityPostsInvidious()
     }
 
@@ -1001,11 +947,7 @@ const showVideoSortBy = ref(true)
 const videoSortBy = ref('newest')
 
 const filteredVideos = computed(() => {
-  if (hideWatchedSubs.value) {
-    return filterWatchedArray(latestVideos.value)
-  } else {
-    return latestVideos.value
-  }
+  return latestVideos.value
 })
 
 watch(videoSortBy, () => {
@@ -1826,7 +1768,7 @@ async function searchChannelLocal() {
     const results = contents
       .filter(node => node.type === 'ItemSection')
       .flatMap(itemSection => itemSection.contents)
-      .filter(item => item.type === 'Video' || (!hideChannelPlaylists.value && item.type === 'Playlist'))
+      .filter(item => item.type === 'Video' || item.type === 'Playlist')
       .map(item => {
         if (item.type === 'Video') {
           return parseLocalListVideo(item)
@@ -1866,11 +1808,7 @@ async function searchChannelInvidious() {
   try {
     const response = await searchInvidiousChannel(id.value, lastSearchQuery.value, searchPage)
 
-    if (hideChannelPlaylists.value) {
-      searchResults.value = searchResults.value.concat(response.filter(item => item.type !== 'playlist'))
-    } else {
-      searchResults.value = searchResults.value.concat(response)
-    }
+    searchResults.value = searchResults.value.concat(response)
 
     isSearchTabLoading.value = false
     searchPage++
@@ -2082,10 +2020,6 @@ function handleSubscription() {
   })
 }
 
-function filterWatchedArray(videos) {
-  const historyCache = store.getters.getHistoryCacheById
-  return videos.filter(video => historyCache[video.videoId] === undefined)
-}
 </script>
 
 <style scoped src="./Channel.css" />

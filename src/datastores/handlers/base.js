@@ -55,7 +55,6 @@ class Settings {
     return db.settings.findAsync({
       _id: {
         $in: [
-          'disableSmoothScrolling',
           'backendFallback',
           'backendPreference',
           'hideToTrayOnMinimize'
@@ -66,12 +65,6 @@ class Settings {
 
   static _findOne(_id) {
     return db.settings.findOneAsync({ _id })
-  }
-
-  static _findSidenavSettings() {
-    return {
-      hidePlaylists: db.settings.findOneAsync({ _id: 'hidePlaylists' }),
-    }
   }
 
   static _updateBounds(value) {

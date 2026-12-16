@@ -84,14 +84,14 @@
       <div class="videoOptions">
         <span class="videoOptionsMobileRow">
           <FtIconButton
-            v-if="showPlaylists && !isUpcoming"
+            v-if="!isUpcoming"
             :title="t('User Playlists.Add to Playlist')"
             :icon="['fas', 'plus']"
             theme="base"
             @click="togglePlaylistPrompt"
           />
           <FtIconButton
-            v-if="showPlaylists && isQuickBookmarkEnabled"
+            v-if="isQuickBookmarkEnabled"
             :title="quickBookmarkIconText"
             :icon="isInQuickBookmarkPlaylist ? ['fas', 'check'] : ['fas', 'bookmark']"
             class="quickBookmarkVideoIcon"
@@ -131,7 +131,6 @@
             @click="reloadPlayer"
           />
           <FtShareButton
-            v-if="!hideSharingActions"
             :id="id"
             :get-timestamp="getTimestamp"
             :playlist-id="playlistId"
@@ -278,9 +277,6 @@ const showAiBadge = computed(() => {
 })
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const hideSharingActions = computed(() => store.getters.getHideSharingActions)
-
-/** @type {import('vue').ComputedRef<boolean>} */
 const hideVideoLikesAndDislikes = computed(() => store.getters.getHideVideoLikesAndDislikes)
 
 const parsedLikeCount = computed(() => {
@@ -367,8 +363,6 @@ onMounted(() => {
     })
   }
 })
-
-const showPlaylists = computed(() => !store.getters.getHidePlaylists)
 
 function togglePlaylistPrompt() {
   const videoData = {
