@@ -189,41 +189,6 @@ export async function getInvidiousChannelVideos(channelId, sortBy, continuation)
  * @param {string | undefined} sortBy
  * @param {string | undefined | null} continuation
  */
-export async function getInvidiousChannelShorts(channelId, sortBy, continuation) {
-  /** @type {{continuation: string?, videos: InvidiousVideoType[]}}  */
-  const response = await getInvidiousChannelTab('shorts', channelId, continuation, sortBy)
-
-  // workaround for Invidious sending incorrect information
-  // https://github.com/iv-org/invidious/issues/3801
-  response.videos.forEach(video => {
-    video.isUpcoming = false
-    delete video.published
-    delete video.premiereTimestamp
-  })
-
-  return response
-}
-
-/**
- * @param {string} channelId
- * @param {string | undefined} sortBy
- * @param {string | undefined | null} continuation
- */
-export async function getInvidiousChannelLive(channelId, sortBy, continuation) {
-  /** @type {{continuation: string?, videos: InvidiousVideoType[]}}  */
-  const response = await getInvidiousChannelTab('streams', channelId, continuation, sortBy)
-
-  normalizeManyInvidiousVideosAttributes(response.videos, channelId)
-  setMultiplePublishedTimestamps(response.videos)
-
-  return response
-}
-
-/**
- * @param {string} channelId
- * @param {string | undefined} sortBy
- * @param {string | undefined | null} continuation
- */
 export async function getInvidiousChannelPlaylists(channelId, sortBy, continuation) {
   /** @type {{continuation: string?, playlists: InvidiousPlaylistObject[]}} */
   return await getInvidiousChannelTab('playlists', channelId, continuation, sortBy)

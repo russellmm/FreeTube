@@ -50,31 +50,11 @@
           v-if="showVideoSortBy"
           v-show="currentTab === 'videos' && (showFetchMoreButton || filteredVideos.length > 1)"
           :value="videoSortBy"
-          :select-names="videoLiveShortSelectNames"
-          :select-values="videoLiveShortSelectValues"
+          :select-names="videoSelectNames"
+          :select-values="videoSelectValues"
           :placeholder="$t('Global.Sort By')"
           :icon="getIconForSortPreference(videoSortBy)"
           @change="videoSortBy = $event"
-        />
-        <FtSelect
-          v-if="!hideChannelShorts && showShortSortBy"
-          v-show="currentTab === 'shorts' && (showFetchMoreButton || filteredShorts.length > 1)"
-          :value="shortSortBy"
-          :select-names="videoLiveShortSelectNames"
-          :select-values="videoLiveShortSelectValues"
-          :placeholder="$t('Global.Sort By')"
-          :icon="getIconForSortPreference(shortSortBy)"
-          @change="shortSortBy = $event"
-        />
-        <FtSelect
-          v-if="!hideLiveStreams && showLiveSortBy"
-          v-show="currentTab === 'live' && (showFetchMoreButton || filteredLive.length > 1)"
-          :value="liveSortBy"
-          :select-names="videoLiveShortSelectNames"
-          :select-values="videoLiveShortSelectValues"
-          :placeholder="$t('Global.Sort By')"
-          :icon="getIconForSortPreference(liveSortBy)"
-          @change="liveSortBy = $event"
         />
         <FtSelect
           v-if="!hideChannelPlaylists && showPlaylistSortBy"
@@ -114,37 +94,6 @@
         >
           <p class="message">
             {{ $t("Channel.Videos.This channel has videos but none could be displayed, try fetching more") }}
-          </p>
-        </FtFlexBox>
-        <FtElementList
-          v-if="!hideChannelShorts && currentTab === 'shorts'"
-          id="shortPanel"
-          :data="filteredShorts"
-          :use-channels-hidden-preference="false"
-          role="tabpanel"
-          aria-labelledby="shortsTab"
-        />
-        <FtFlexBox
-          v-if="!hideChannelShorts && currentTab === 'shorts' && latestShorts.length === 0"
-        >
-          <p class="message">
-            {{ $t("Channel.Shorts.This channel does not currently have any shorts") }}
-          </p>
-        </FtFlexBox>
-        <FtElementList
-          v-if="!hideLiveStreams"
-          v-show="currentTab === 'live'"
-          id="livePanel"
-          :data="filteredLive"
-          :use-channels-hidden-preference="false"
-          role="tabpanel"
-          aria-labelledby="liveTab"
-        />
-        <FtFlexBox
-          v-if="!hideLiveStreams && currentTab === 'live' && latestLive.length === 0"
-        >
-          <p class="message">
-            {{ $t("Channel.Live.This channel does not currently have any live streams") }}
           </p>
         </FtFlexBox>
         <FtElementList
@@ -315,13 +264,11 @@ import {
 } from '../../helpers/utils'
 import { isNullOrEmpty } from '../../helpers/strings'
 import {
-  getInvidiousChannelLive,
   getInvidiousChannelPlaylists,
   getInvidiousChannelPodcasts,
   getInvidiousChannelReleases,
   getInvidiousChannelCourses,
   getInvidiousChannelShows,
-  getInvidiousChannelShorts,
   getInvidiousChannelVideos,
   invidiousGetChannelId,
   invidiousGetChannelInfo,
@@ -334,7 +281,6 @@ import {
   getLocalChannelId,
   getLocalArtistTopicChannelReleases,
   parseLocalChannelHeader,
-  parseLocalChannelShorts,
   parseLocalChannelVideos,
   parseLocalCommunityPosts,
   parseLocalListPlaylist,
@@ -396,13 +342,13 @@ const playlistSelectNames = computed(() => [
   t('Channel.Playlists.Sort Types.Last Video Added')
 ])
 
-const videoLiveShortSelectValues = computed(() => {
+const videoSelectValues = computed(() => {
   return isArtistTopicChannel.value
     ? ['newest', 'popular']
     : ['newest', 'popular', 'oldest']
 })
 
-const videoLiveShortSelectNames = computed(() => {
+const videoSelectNames = computed(() => {
   if (isArtistTopicChannel.value) {
     return [
       t('Channel.Videos.Sort Types.Newest'),
@@ -420,8 +366,6 @@ const videoLiveShortSelectNames = computed(() => {
 const SUPPORTED_CHANNEL_TABS = [
   'home',
   'videos',
-  'shorts',
-  'live',
   'releases',
   'shows',
   'podcasts',
@@ -433,8 +377,6 @@ const SUPPORTED_CHANNEL_TABS = [
 
 const channelTabs = shallowRef([
   'videos',
-  'shorts',
-  'live',
   'releases',
   'shows',
   'podcasts',
@@ -477,12 +419,6 @@ const isSubscribedInAnyProfile = computed(() => {
 const hideChannelHome = computed(() => store.getters.getHideChannelHome)
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelShorts = computed(() => store.getters.getHideChannelShorts)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideLiveStreams = computed(() => store.getters.getHideLiveStreams)
-
-/** @type {import('vue').ComputedRef<boolean>} */
 const hideChannelPodcasts = computed(() => store.getters.getHideChannelPodcasts)
 
 /** @type {import('vue').ComputedRef<boolean>} */
@@ -509,14 +445,6 @@ const tabInfoValues = computed(() => {
   // remove tabs from the array based on user settings
   if (hideChannelHome.value || !homeData.value || homeData.value.length === 0) {
     removeFromArrayIfExists(values, 'home')
-  }
-
-  if (hideChannelShorts.value) {
-    removeFromArrayIfExists(values, 'shorts')
-  }
-
-  if (hideLiveStreams.value) {
-    removeFromArrayIfExists(values, 'live')
   }
 
   if (hideChannelPlaylists.value) {
@@ -549,8 +477,6 @@ const tabInfoValues = computed(() => {
 const showViewAllButton = computed(() => {
   switch (currentTab.value) {
     case 'videos': return (videoSortBy.value === 'newest' || videoSortBy.value === 'popular') && (showFetchMoreButton.value || filteredVideos.value.length > 1)
-    case 'shorts': return (shortSortBy.value === 'newest' || shortSortBy.value === 'popular') && (showFetchMoreButton.value || filteredShorts.value.length > 1)
-    case 'live': return (liveSortBy.value === 'newest' || liveSortBy.value === 'popular') && (showFetchMoreButton.value || filteredLive.value.length > 1)
     default: return false
   }
 })
@@ -558,8 +484,6 @@ const showViewAllButton = computed(() => {
 const currentTabViewAllRoute = computed(() => {
   switch (currentTab.value) {
     case 'videos': return `/playlist/${getChannelPlaylistId(id.value, 'videos', videoSortBy.value)}`
-    case 'shorts': return `/playlist/${getChannelPlaylistId(id.value, 'shorts', shortSortBy.value)}`
-    case 'live': return `/playlist/${getChannelPlaylistId(id.value, 'live', liveSortBy.value)}`
     default: return ''
   }
 })
@@ -584,11 +508,7 @@ watch(route, () => {
   channelAboutLinks.value = []
   relatedChannels.value = []
   latestVideos.value = []
-  latestShorts.value = []
-  latestLive.value = []
   videoSortBy.value = 'newest'
-  shortSortBy.value = 'newest'
-  liveSortBy.value = 'newest'
   playlistSortBy.value = 'newest'
   latestPlaylists.value = []
   latestPodcasts.value = []
@@ -600,8 +520,6 @@ watch(route, () => {
   mayContainContentFromOtherChannels = false
   isArtistTopicChannel.value = false
   videoContinuationData.value = null
-  shortContinuationData.value = null
-  liveContinuationData.value = null
   playlistContinuationData.value = null
   podcastContinuationData.value = null
   releaseContinuationData.value = null
@@ -609,8 +527,6 @@ watch(route, () => {
   communityContinuationData.value = null
   showSearchBar.value = true
   showVideoSortBy.value = true
-  showShortSortBy.value = true
-  showLiveSortBy.value = true
   showPlaylistSortBy.value = true
 
   currentTab.value = currentOrFirstTab(route.params.currentTab)
@@ -822,16 +738,6 @@ async function getChannelLocal() {
     if (channelInstance.has_videos || isArtistTopicChannel.value) {
       tabs.push('videos')
       getChannelVideosLocal()
-    }
-
-    if (!hideChannelShorts.value && channelInstance.has_shorts) {
-      tabs.push('shorts')
-      getChannelShortsLocal()
-    }
-
-    if (!hideLiveStreams.value && channelInstance.has_live_streams) {
-      tabs.push('live')
-      getChannelLiveLocal()
     }
 
     if (!hideChannelPodcasts.value && channelInstance.has_podcasts) {
@@ -1055,14 +961,6 @@ async function getChannelInfoInvidious() {
       channelInvidiousVideos()
     }
 
-    if (!hideChannelShorts.value && tabs.includes('shorts')) {
-      channelInvidiousShorts()
-    }
-
-    if (!hideLiveStreams.value && tabs.includes('live')) {
-      channelInvidiousLive()
-    }
-
     if (!hideChannelPodcasts.value && tabs.includes('podcasts')) {
       channelInvidiousPodcasts()
     }
@@ -1119,22 +1017,6 @@ const filteredVideos = computed(() => {
   }
 })
 
-const filteredShorts = computed(() => {
-  if (hideWatchedSubs.value) {
-    return filterWatchedArray(latestShorts.value)
-  } else {
-    return latestShorts.value
-  }
-})
-
-const filteredLive = computed(() => {
-  if (hideWatchedSubs.value) {
-    return filterWatchedArray(latestLive.value)
-  } else {
-    return latestLive.value
-  }
-})
-
 watch(videoSortBy, () => {
   if (!autoRefreshOnSortByChangeEnabled) { return }
 
@@ -1177,7 +1059,7 @@ async function getChannelVideosLocal() {
       showVideoSortBy.value = videosTab.filters.length > 1
 
       if (showVideoSortBy.value && videoSortBy.value !== 'newest') {
-        const index = videoLiveShortSelectValues.value.indexOf(videoSortBy.value)
+        const index = videoSelectValues.value.indexOf(videoSortBy.value)
         videosTab = await videosTab.applyFilter(videosTab.filters[index])
       }
 
@@ -1271,282 +1153,6 @@ async function channelInvidiousVideos(sortByChanged = false) {
       store.dispatch('updateSubscriptionVideosCacheByChannel', {
         channelId: id.value,
         videos: latestVideos.value
-      })
-    }
-  } catch (err) {
-    console.error(err)
-    const errorMessage = t('Invidious API Error (Click to copy)')
-    showToast(`${errorMessage}: ${err}`, 10000, () => {
-      copyToClipboard(err)
-    })
-  }
-}
-
-const latestShorts = shallowRef([])
-const shortContinuationData = shallowRef(null)
-const showShortSortBy = ref(true)
-const shortSortBy = ref('newest')
-
-watch(shortSortBy, () => {
-  if (!autoRefreshOnSortByChangeEnabled) { return }
-
-  isElementListLoading.value = true
-  latestShorts.value = []
-  shortContinuationData.value = null
-
-  if (process.env.SUPPORTS_LOCAL_API && apiUsed === 'local') {
-    getChannelShortsLocal()
-  } else {
-    channelInvidiousShorts(true)
-  }
-})
-
-async function getChannelShortsLocal() {
-  isElementListLoading.value = true
-  const expectedId = id.value
-
-  try {
-    await ensureChannelInstance()
-
-    let shortsTab = await channelInstance.getShorts()
-
-    showShortSortBy.value = shortsTab.filters.length > 1
-
-    if (showShortSortBy.value && shortSortBy.value !== 'newest') {
-      const index = videoLiveShortSelectValues.value.indexOf(shortSortBy.value)
-      shortsTab = await shortsTab.applyFilter(shortsTab.filters[index])
-    }
-
-    if (expectedId !== id.value) {
-      return
-    }
-
-    let parsedShorts
-
-    if (mayContainContentFromOtherChannels) {
-      parsedShorts = parseLocalChannelShorts(shortsTab.videos)
-    } else {
-      parsedShorts = parseLocalChannelShorts(shortsTab.videos, id.value, channelName.value)
-    }
-
-    latestShorts.value = parsedShorts
-    shortContinuationData.value = shortsTab.has_continuation ? shortsTab : null
-    isElementListLoading.value = false
-
-    if (isSubscribedInAnyProfile.value && latestShorts.value.length > 0 && shortSortBy.value === 'newest') {
-      // As the shorts tab API response doesn't include the published dates,
-      // we can't just write the results to the subscriptions cache like we do with videos and live (can't sort chronologically without the date).
-      // However we can still update the metadata in the cache such as the view count and title that might have changed since it was cached
-      store.dispatch('updateSubscriptionShortsCacheWithChannelPageShorts', {
-        channelId: id.value,
-        videos: latestShorts.value
-      })
-    }
-  } catch (err) {
-    console.error(err)
-    const errorMessage = t('Local API Error (Click to copy)')
-    showToast(`${errorMessage}: ${err}`, 10000, () => {
-      copyToClipboard(err)
-    })
-    if (backendPreference.value === 'local' && backendFallback.value) {
-      showToast(t('Falling back to Invidious API'))
-      getChannelInfoInvidious()
-    } else {
-      isLoading.value = false
-    }
-  }
-}
-
-async function getChannelShortsLocalMore() {
-  try {
-    /**
-     * @type {import('youtubei.js').YT.ChannelListContinuation|import('youtubei.js').YT.FilteredChannelList}
-     */
-    const continuation = await shortContinuationData.value.getContinuation()
-
-    let parsedShorts
-
-    if (mayContainContentFromOtherChannels) {
-      parsedShorts = parseLocalChannelShorts(continuation.videos)
-    } else {
-      parsedShorts = parseLocalChannelShorts(continuation.videos, id.value, channelName.value)
-    }
-
-    latestShorts.value = latestShorts.value.concat(parsedShorts)
-    shortContinuationData.value = continuation.has_continuation ? continuation : null
-  } catch (err) {
-    console.error(err)
-    const errorMessage = t('Local API Error (Click to copy)')
-    showToast(`${errorMessage}: ${err}`, 10000, () => {
-      copyToClipboard(err)
-    })
-  }
-}
-
-/**
- * @param {boolean} sortByChanged
- */
-async function channelInvidiousShorts(sortByChanged = false) {
-  if (sortByChanged) {
-    shortContinuationData.value = null
-  }
-
-  let more = false
-  if (shortContinuationData.value) {
-    more = true
-  } else {
-    isElementListLoading.value = true
-  }
-
-  try {
-    const response = await getInvidiousChannelShorts(id.value, shortSortBy.value, shortContinuationData.value)
-    if (more) {
-      latestShorts.value = latestShorts.value.concat(response.videos)
-    } else {
-      latestShorts.value = response.videos
-    }
-    shortContinuationData.value = response.continuation || null
-    isElementListLoading.value = false
-
-    if (isSubscribedInAnyProfile.value && !more && latestShorts.value.length > 0 && shortSortBy.value === 'newest') {
-      // As the shorts tab API response doesn't include the published dates,
-      // we can't just write the results to the subscriptions cache like we do with videos and live (can't sort chronologically without the date).
-      // However we can still update the metadata in the cache e.g. adding the duration, as that isn't included in the RSS feeds
-      // and updating the view count and title that might have changed since it was cached
-      store.dispatch('updateSubscriptionShortsCacheWithChannelPageShorts', {
-        channelId: id.value,
-        videos: latestShorts.value
-      })
-    }
-  } catch (err) {
-    console.error(err)
-    const errorMessage = t('Invidious API Error (Click to copy)')
-    showToast(`${errorMessage}: ${err}`, 10000, () => {
-      copyToClipboard(err)
-    })
-  }
-}
-
-const latestLive = shallowRef([])
-const liveContinuationData = shallowRef(null)
-const showLiveSortBy = ref(true)
-const liveSortBy = ref('newest')
-
-watch(liveSortBy, () => {
-  if (!autoRefreshOnSortByChangeEnabled) { return }
-
-  isElementListLoading.value = true
-  latestLive.value = []
-  liveContinuationData.value = null
-
-  if (process.env.SUPPORTS_LOCAL_API && apiUsed === 'local') {
-    getChannelLiveLocal()
-  } else {
-    channelInvidiousLive(true)
-  }
-})
-
-async function getChannelLiveLocal() {
-  isElementListLoading.value = true
-  const expectedId = id.value
-
-  try {
-    await ensureChannelInstance()
-
-    let liveTab = await channelInstance.getLiveStreams()
-
-    showLiveSortBy.value = liveTab.filters.length > 1
-
-    if (showLiveSortBy.value && liveSortBy.value !== 'newest') {
-      const index = videoLiveShortSelectValues.value.indexOf(liveSortBy.value)
-      liveTab = await liveTab.applyFilter(liveTab.filters[index])
-    }
-
-    if (expectedId !== id.value) {
-      return
-    }
-
-    // work around YouTube bug where it will return a bunch of responses with only continuations in them
-    // e.g. https://www.youtube.com/@TWLIVES/streams
-
-    let videos = liveTab.videos
-    while (videos.length === 0 && liveTab.has_continuation) {
-      liveTab = await liveTab.getContinuation()
-      videos = liveTab.videos
-    }
-
-    latestLive.value = parseLocalChannelVideos(videos, id.value, channelName.value)
-    liveContinuationData.value = liveTab.has_continuation ? liveTab : null
-    isElementListLoading.value = false
-
-    if (isSubscribedInAnyProfile.value && latestLive.value.length > 0 && liveSortBy.value === 'newest') {
-      store.dispatch('updateSubscriptionLiveCacheByChannel', {
-        channelId: id.value,
-        videos: latestLive.value
-      })
-    }
-  } catch (err) {
-    console.error(err)
-    const errorMessage = t('Local API Error (Click to copy)')
-    showToast(`${errorMessage}: ${err}`, 10000, () => {
-      copyToClipboard(err)
-    })
-    if (backendPreference.value === 'local' && backendFallback.value) {
-      showToast(t('Falling back to Invidious API'))
-      getChannelInfoInvidious()
-    } else {
-      isLoading.value = false
-    }
-  }
-}
-
-async function getChannelLiveLocalMore() {
-  try {
-    /**
-     * @type {import('youtubei.js').YT.ChannelListContinuation|import('youtubei.js').YT.FilteredChannelList}
-     */
-    const continuation = await liveContinuationData.value.getContinuation()
-
-    latestLive.value = latestLive.value.concat(parseLocalChannelVideos(continuation.videos, id.value, channelName.value))
-    liveContinuationData.value = continuation.has_continuation ? continuation : null
-  } catch (err) {
-    console.error(err)
-    const errorMessage = t('Local API Error (Click to copy)')
-    showToast(`${errorMessage}: ${err}`, 10000, () => {
-      copyToClipboard(err)
-    })
-  }
-}
-
-/**
- * @param {boolean} sortByChanged
- */
-async function channelInvidiousLive(sortByChanged) {
-  if (sortByChanged) {
-    liveContinuationData.value = null
-  }
-
-  let more = false
-  if (liveContinuationData.value) {
-    more = true
-  } else {
-    isElementListLoading.value = true
-  }
-
-  try {
-    const response = await getInvidiousChannelLive(id.value, liveSortBy.value, liveContinuationData.value)
-    if (more) {
-      latestLive.value = latestLive.value.concat(response.videos)
-    } else {
-      latestLive.value = response.videos
-    }
-    liveContinuationData.value = response.continuation || null
-    isElementListLoading.value = false
-
-    if (isSubscribedInAnyProfile.value && !more && latestLive.value.length > 0 && liveSortBy.value === 'newest') {
-      store.dispatch('updateSubscriptionLiveCacheByChannel', {
-        channelId: id.value,
-        videos: latestLive.value
       })
     }
   } catch (err) {
@@ -2373,10 +1979,6 @@ const showFetchMoreButton = computed(() => {
   switch (currentTab.value) {
     case 'videos':
       return !isNullOrEmpty(videoContinuationData.value)
-    case 'shorts':
-      return !isNullOrEmpty(shortContinuationData.value)
-    case 'live':
-      return !isNullOrEmpty(liveContinuationData.value)
     case 'releases':
       return !isNullOrEmpty(releaseContinuationData.value)
     case 'podcasts':
@@ -2407,20 +2009,6 @@ async function handleFetchMore() {
         await getChannelVideosLocalMore()
       } else {
         await channelInvidiousVideos()
-      }
-      break
-    case 'shorts':
-      if (process.env.SUPPORTS_LOCAL_API && apiUsed === 'local') {
-        await getChannelShortsLocalMore()
-      } else {
-        await channelInvidiousShorts()
-      }
-      break
-    case 'live':
-      if (process.env.SUPPORTS_LOCAL_API && apiUsed === 'local') {
-        await getChannelLiveLocalMore()
-      } else {
-        await channelInvidiousLive()
       }
       break
     case 'releases':
@@ -2490,19 +2078,10 @@ function changeTab(tab) {
 }
 
 function handleSubscription() {
-  // We can't cache the shorts data as YouTube doesn't return published dates on the shorts channel tab
-
   if (videoSortBy.value === 'newest') {
     store.dispatch('updateSubscriptionVideosCacheByChannel', {
       channelId: id.value,
       videos: latestVideos.value
-    })
-  }
-
-  if (liveSortBy.value === 'newest') {
-    store.dispatch('updateSubscriptionLiveCacheByChannel', {
-      channelId: id.value,
-      videos: latestLive.value
     })
   }
 

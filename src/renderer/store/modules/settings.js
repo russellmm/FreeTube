@@ -198,7 +198,6 @@ const state = {
   hideChannelPodcasts: false,
   hideChannelCourses: false,
   hideChannelShows: false,
-  hideChannelShorts: false,
   hideChannelSubscriptions: false,
   hideCommentLikes: false,
   hideCommentPhotos: false,
@@ -217,8 +216,6 @@ const state = {
   hideSearchBar: false,
   hideSharingActions: false,
   hideSubscriptionsVideos: false,
-  hideSubscriptionsShorts: false,
-  hideSubscriptionsLive: false,
   hideSubscriptionsCommunity: false,
   hideUnsubscribeButton: false,
   hideUpcomingPremieres: false,
@@ -659,18 +656,6 @@ const customActions = {
         switch (event) {
           case SyncEvents.SUBSCRIPTION_CACHE.UPDATE_VIDEOS_BY_CHANNEL:
             commit('updateVideoCacheByChannel', data)
-            break
-
-          case SyncEvents.SUBSCRIPTION_CACHE.UPDATE_LIVE_STREAMS_BY_CHANNEL:
-            commit('updateLiveCacheByChannel', data)
-            break
-
-          case SyncEvents.SUBSCRIPTION_CACHE.UPDATE_SHORTS_BY_CHANNEL:
-            commit('updateShortsCacheByChannel', data)
-            break
-
-          case SyncEvents.SUBSCRIPTION_CACHE.UPDATE_SHORTS_WITH_CHANNEL_PAGE_SHORTS_BY_CHANNEL:
-            commit('updateShortsCacheWithChannelPageShorts', data)
             break
 
           case SyncEvents.SUBSCRIPTION_CACHE.UPDATE_COMMUNITY_POSTS_BY_CHANNEL:

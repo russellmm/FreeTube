@@ -128,22 +128,8 @@
           :default-value="hideSubscriptionsVideos"
           @change="updateHideSubscriptionsVideos"
         />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Subscriptions Shorts')"
-          :compact="true"
-          :default-value="hideSubscriptionsShorts"
-          @change="updateHideSubscriptionsShorts"
-        />
       </div>
       <div class="switchColumn">
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Subscriptions Live')"
-          :compact="true"
-          :disabled="hideLiveStreams"
-          :default-value="hideLiveStreams || hideSubscriptionsLive"
-          :tooltip="hideLiveStreams ? hideSubscriptionsLiveTooltip : ''"
-          v-on="!hideLiveStreams ? { change: updateHideSubscriptionsLive } : {}"
-        />
         <FtToggleSwitch
           :label="t('Settings.Distraction Free Settings.Hide Subscriptions Posts')"
           :compact="true"
@@ -164,12 +150,6 @@
           :compact="true"
           :default-value="hideChannelHome"
           @change="updateHideChannelHome"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Channel Shorts')"
-          :compact="true"
-          :default-value="hideChannelShorts"
-          @change="updateHideChannelShorts"
         />
         <FtToggleSwitch
           :label="t('Settings.Distraction Free Settings.Hide Channel Playlists')"
@@ -467,16 +447,6 @@ function updateHideFeaturedChannels(value) {
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const hideChannelShorts = computed(() => store.getters.getHideChannelShorts)
-
-/**
- * @param {boolean} value
- */
-function updateHideChannelShorts(value) {
-  store.dispatch('updateHideChannelShorts', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
 const hideChannelPlaylists = computed(() => store.getters.getHideChannelPlaylists)
 
 /**
@@ -554,34 +524,6 @@ const hideSubscriptionsVideos = computed(() => store.getters.getHideSubscription
  */
 function updateHideSubscriptionsVideos(value) {
   store.dispatch('updateHideSubscriptionsVideos', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSubscriptionsShorts = computed(() => store.getters.getHideSubscriptionsShorts)
-
-/**
- * @param {boolean} value
- */
-function updateHideSubscriptionsShorts(value) {
-  store.dispatch('updateHideSubscriptionsShorts', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSubscriptionsLive = computed(() => store.getters.getHideSubscriptionsLive)
-
-const hideSubscriptionsLiveTooltip = computed(() => {
-  return t('Tooltips.Distraction Free Settings.Hide Subscriptions Live', {
-    appWideSetting: t('Settings.Distraction Free Settings.Hide Live Streams'),
-    subsection: t('Settings.Distraction Free Settings.Sections.General'),
-    settingsSection: t('Settings.Distraction Free Settings.Distraction Free Settings')
-  })
-})
-
-/**
- * @param {boolean} value
- */
-function updateHideSubscriptionsLive(value) {
-  store.dispatch('updateHideSubscriptionsLive', value)
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */

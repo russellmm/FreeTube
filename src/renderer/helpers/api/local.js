@@ -1523,15 +1523,6 @@ export function parseShort(short, channelId, channelName) {
 }
 
 /**
- * @param {(import('youtubei.js').YTNodes.ReelItem | import('youtubei.js').YTNodes.ShortsLockupView)[]} shorts
- * @param {string} [channelId]
- * @param {string} [channelName]
- */
-export function parseLocalChannelShorts(shorts, channelId, channelName) {
-  return shorts.map(short => parseShort(short, channelId, channelName))
-}
-
-/**
  * @param {import('youtubei.js').YTNodes.Playlist|import('youtubei.js').YTNodes.GridPlaylist|import('youtubei.js').YTNodes.LockupView} playlist
  * @param {string} channelId
  * @param {string} channelName

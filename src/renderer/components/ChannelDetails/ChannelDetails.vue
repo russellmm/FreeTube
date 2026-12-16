@@ -109,38 +109,6 @@
           </div>
           <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
           <div
-            v-if="visibleTabs.includes('shorts')"
-            id="shortsTab"
-            class="tab"
-            :class="{ selectedTab: currentTab === 'shorts' }"
-            role="tab"
-            :aria-selected="currentTab === 'shorts'"
-            aria-controls="shortPanel"
-            :tabindex="currentTab === 'shorts' ? 0 : -1"
-            @click="changeTab('shorts')"
-            @keydown.left.right="focusTab('shorts', $event)"
-            @keydown.enter.space.prevent="changeTab('shorts')"
-          >
-            {{ $t("Global.Shorts") }}
-          </div>
-          <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
-          <div
-            v-if="visibleTabs.includes('live')"
-            id="liveTab"
-            class="tab"
-            :class="{ selectedTab: currentTab === 'live' }"
-            role="tab"
-            :aria-selected="currentTab === 'live'"
-            aria-controls="livePanel"
-            :tabindex="currentTab === 'live' ? 0 : -1"
-            @click="changeTab('live')"
-            @keydown.left.right="focusTab('live', $event)"
-            @keydown.enter.space.prevent="changeTab('live')"
-          >
-            {{ $t("Channel.Live.Live") }}
-          </div>
-          <!-- eslint-disable-next-line vuejs-accessibility/interactive-supports-focus -->
-          <div
             v-if="visibleTabs.includes('releases')"
             id="releasesTab"
             class="tab"

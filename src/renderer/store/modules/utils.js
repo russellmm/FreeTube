@@ -36,8 +36,6 @@ const state = {
   externalPlayerCmdArguments: {},
   subscriptionFirstAutoFetchRunData: {
     videos: false,
-    liveStreams: false,
-    shorts: false,
     posts: false,
   },
   appTitle: '',
@@ -123,12 +121,6 @@ const getters = {
 
   getSubscriptionForVideosFirstAutoFetchRun(state) {
     return state.subscriptionFirstAutoFetchRunData.videos === true
-  },
-  getSubscriptionForLiveStreamsFirstAutoFetchRun (state) {
-    return state.subscriptionFirstAutoFetchRunData.liveStreams === true
-  },
-  getSubscriptionForShortsFirstAutoFetchRun (state) {
-    return state.subscriptionFirstAutoFetchRunData.shorts === true
   },
   getSubscriptionForPostsFirstAutoFetchRun (state) {
     return state.subscriptionFirstAutoFetchRunData.posts === true
@@ -726,12 +718,6 @@ const mutations = {
 
   setSubscriptionForVideosFirstAutoFetchRun (state) {
     state.subscriptionFirstAutoFetchRunData.videos = true
-  },
-  setSubscriptionForLiveStreamsFirstAutoFetchRun (state) {
-    state.subscriptionFirstAutoFetchRunData.liveStreams = true
-  },
-  setSubscriptionForShortsFirstAutoFetchRun (state) {
-    state.subscriptionFirstAutoFetchRunData.shorts = true
   },
   setSubscriptionForPostsFirstAutoFetchRun (state) {
     state.subscriptionFirstAutoFetchRunData.posts = true

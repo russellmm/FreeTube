@@ -172,27 +172,6 @@ class SubscriptionCache {
     )
   }
 
-  static updateLiveStreamsByChannelId(channelId, entries, timestamp) {
-    return window.ftElectron.dbSubscriptionCache(
-      DBActions.SUBSCRIPTION_CACHE.UPDATE_LIVE_STREAMS_BY_CHANNEL,
-      { channelId, entries, timestamp }
-    )
-  }
-
-  static updateShortsByChannelId(channelId, entries, timestamp) {
-    return window.ftElectron.dbSubscriptionCache(
-      DBActions.SUBSCRIPTION_CACHE.UPDATE_SHORTS_BY_CHANNEL,
-      { channelId, entries, timestamp }
-    )
-  }
-
-  static updateShortsWithChannelPageShortsByChannelId(channelId, entries) {
-    return window.ftElectron.dbSubscriptionCache(
-      DBActions.SUBSCRIPTION_CACHE.UPDATE_SHORTS_WITH_CHANNEL_PAGE_SHORTS_BY_CHANNEL,
-      { channelId, entries }
-    )
-  }
-
   static updateCommunityPostsByChannelId(channelId, entries, timestamp) {
     return window.ftElectron.dbSubscriptionCache(
       DBActions.SUBSCRIPTION_CACHE.UPDATE_COMMUNITY_POSTS_BY_CHANNEL,
