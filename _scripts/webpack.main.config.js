@@ -75,7 +75,7 @@ const config = {
             globOptions: {
               ignore: [
                 '**/.*',
-                'static/{locales,pwabuilder-sw.js,manifest.json}'
+                'static/locales'
               ]
             }
           }
