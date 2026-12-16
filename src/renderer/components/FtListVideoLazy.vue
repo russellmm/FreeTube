@@ -24,7 +24,6 @@
       :can-remove-from-playlist="canRemoveFromPlaylist"
       @move-video-to-the-top="moveVideoToTheTop"
       @move-video-to-the-bottom="moveVideoToTheBottom"
-      @pause-player="pausePlayer"
       @move-video-up="moveVideoUp"
       @move-video-down="moveVideoDown"
       @remove-from-playlist="removeFromPlaylist"
@@ -158,17 +157,12 @@ function onVisibilityChanged(isVisible) {
 }
 
 const emit = defineEmits([
-  'pause-player',
   'move-video-up',
   'move-video-down',
   'move-video-to-the-top',
   'move-video-to-the-bottom',
   'remove-from-playlist'
 ])
-
-function pausePlayer() {
-  emit('pause-player')
-}
 
 /**
  * @param {string} videoId

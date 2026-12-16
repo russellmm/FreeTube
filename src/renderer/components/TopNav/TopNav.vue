@@ -44,7 +44,6 @@
         @click="historyForward"
       />
       <button
-        v-if="!hideSearchBar"
         class="navSearchButton navButton"
         :aria-label="t('Search Bar.Open Search Container')"
         :title="t('Search Bar.Open Search Container')"
@@ -83,7 +82,6 @@
     </div>
     <div class="middle">
       <div
-        v-if="!hideSearchBar"
         v-show="showSearchContainer"
         ref="searchContainer"
         class="searchContainer"
@@ -150,8 +148,6 @@ const navigationHistoryDropdownOptions = shallowRef([])
 const searchSuggestionsDataList = shallowRef([])
 const lastSuggestionQuery = ref('')
 
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSearchBar = computed(() => store.getters.getHideSearchBar)
 /** @type {import('vue').ComputedRef<boolean>} */
 const hideHeaderLogo = computed(() => store.getters.getHideHeaderLogo)
 /** @type {import('vue').ComputedRef<boolean>} */
@@ -613,11 +609,8 @@ function handleKeyboardShortcuts(event) {
     (process.platform === 'darwin' && event.metaKey)
 
   if (
-    !hideSearchBar.value &&
-    (
-      (ctrlOrCommandPressed && (event.key === 'L' || event.key === 'l')) ||
-      (event.altKey && (event.key === 'D' || event.key === 'd' || (process.platform === 'darwin' && event.key === '∂')))
-    )
+    (ctrlOrCommandPressed && (event.key === 'L' || event.key === 'l')) ||
+    (event.altKey && (event.key === 'D' || event.key === 'd' || (process.platform === 'darwin' && event.key === '∂')))
   ) {
     event.preventDefault()
 

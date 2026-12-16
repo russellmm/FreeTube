@@ -8,8 +8,7 @@
     }"
   >
     <div class="channelThumbnail">
-      <component
-        :is="enableChannelLinks ? 'router-link' : 'div'"
+      <router-link
         :to="`/channel/${id}`"
         class="channelThumbnailLink"
         tabindex="-1"
@@ -20,12 +19,11 @@
           :class="!isGame ? 'channelImage' : 'gameImage'"
           alt=""
         >
-      </component>
+      </router-link>
     </div>
     <div class="infoAndSubscribe">
       <div class="info">
-        <component
-          :is="enableChannelLinks ? 'router-link' : 'span'"
+        <router-link
           class="title"
           :to="`/channel/${id}`"
         >
@@ -35,17 +33,16 @@
           >
             {{ name }}
           </h3>
-        </component>
+        </router-link>
         <div class="infoLine">
-          <component
-            :is="enableChannelLinks ? 'router-link' : 'span'"
+          <router-link
             v-if="handle !== null"
             class="handle"
             dir="auto"
             :to="`/channel/${id}`"
           >
             {{ handle }}
-          </component>
+          </router-link>
           <span
             v-if="subscriberCount !== null && !hideChannelSubscriptions"
             class="subscriberCount"
@@ -69,7 +66,6 @@
         />
       </div>
       <FtSubscribeButton
-        v-if="!hideUnsubscribeButton"
         class="channelSubscribeButton"
         :channel-id="id"
         :channel-name="name"
@@ -115,13 +111,6 @@ const listType = computed(() => {
 const hideChannelSubscriptions = computed(() => {
   return store.getters.getHideChannelSubscriptions
 })
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideUnsubscribeButton = computed(() => {
-  return store.getters.getHideUnsubscribeButton
-})
-
-const enableChannelLinks = computed(() => !store.getters.getDisableChannelLinks)
 
 let id = ''
 let thumbnail = ''

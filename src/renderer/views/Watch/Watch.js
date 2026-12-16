@@ -6,7 +6,6 @@ import FtLoader from '../../components/FtLoader/FtLoader.vue'
 import FtShakaVideoPlayer from '../../components/FtShakaVideoPlayer/FtShakaVideoPlayer.vue'
 import WatchVideoInfo from '../../components/WatchVideoInfo/WatchVideoInfo.vue'
 import WatchVideoDescription from '../../components/WatchVideoDescription/WatchVideoDescription.vue'
-import FtAgeRestricted from '../../components/FtAgeRestricted/FtAgeRestricted.vue'
 import YoutubeFallbackPlayer from '../../components/YoutubeFallbackPlayer/YoutubeFallbackPlayer.vue'
 import { calculateColorLuminance } from '../../helpers/colors'
 import {
@@ -65,8 +64,7 @@ export default defineComponent({
     'ft-shaka-video-player': FtShakaVideoPlayer,
     'youtube-fallback-player': YoutubeFallbackPlayer,
     'watch-video-info': WatchVideoInfo,
-    'watch-video-description': WatchVideoDescription,
-    'ft-age-restricted': FtAgeRestricted
+    'watch-video-description': WatchVideoDescription
   },
   beforeRouteLeave: async function (to, from, next) {
     this.handleRouteChange()
@@ -211,9 +209,6 @@ export default defineComponent({
     },
     hideVideoDescription: function () {
       return this.$store.getters.getHideVideoDescription
-    },
-    showFamilyFriendlyOnly: function () {
-      return this.$store.getters.getShowFamilyFriendlyOnly
     },
     hideChannelSubscriptions: function () {
       return this.$store.getters.getHideChannelSubscriptions
@@ -463,12 +458,6 @@ export default defineComponent({
         this.adEndTimeUnixMs = adEndTimeUnixMs
 
         this.isFamilyFriendly = result.basic_info.is_family_safe
-
-        if (this.showFamilyFriendlyOnly && !this.isFamilyFriendly) {
-          this.isLoading = false
-          this.handleVideoEnded()
-          return
-        }
 
         // extract localised title first and fall back to the not localised one
         this.videoTitle = result.primary_info?.title.text?.trim() ?? result.basic_info.title?.trim()
@@ -1576,14 +1565,6 @@ export default defineComponent({
         language: translationCode,
         mimeType: 'text/srt',
         isAutotranslated: true
-      }
-    },
-
-    pausePlayer: function () {
-      const player = this.$refs.player
-
-      if (player && !player.isPaused()) {
-        player.pause()
       }
     },
 

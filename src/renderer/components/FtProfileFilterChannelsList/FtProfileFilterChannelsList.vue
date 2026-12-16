@@ -15,7 +15,6 @@
         />
       </FtFlexBox>
       <p
-        v-if="showUnsubscribeButton"
         class="selected"
       >
         {{ selectedText }}
@@ -27,14 +26,12 @@
           :channel-id="channel.id"
           :channel-name="channel.name"
           :channel-thumbnail="channel.thumbnail"
-          :selectable="showUnsubscribeButton"
+          :selectable="true"
           :selected="selected.has(channel.id)"
           @change="handleChannelToggle(channel.id)"
         />
       </FtFlexBox>
-      <FtFlexBox
-        v-if="showUnsubscribeButton"
-      >
+      <FtFlexBox>
         <FtButton
           :label="$t('Profile.Select All')"
           @click="selectAll"
@@ -114,11 +111,6 @@ const currentInvidiousInstanceUrl = computed(() => {
 
 const intlCollator = computed(() => {
   return new Intl.Collator([locale.value, 'en'], { sensitivity: 'base' })
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const showUnsubscribeButton = computed(() => {
-  return !store.getters.getHideUnsubscribeButton
 })
 
 const filteredProfileIndex = ref(0)

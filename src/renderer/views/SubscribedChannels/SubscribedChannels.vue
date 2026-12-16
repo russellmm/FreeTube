@@ -36,8 +36,7 @@
             :key="channel.id"
             class="channel"
           >
-            <component
-              :is="enableChannelLinks ? 'router-link' : 'span'"
+            <router-link
               tabindex="-1"
               class="thumbnailContainer"
               :to="`/channel/${channel.id}`"
@@ -54,18 +53,16 @@
                 class="channelThumbnail"
                 :icon="['fas', 'circle-user']"
               />
-            </component>
-            <component
-              :is="enableChannelLinks ? 'router-link' : 'span'"
+            </router-link>
+            <router-link
               class="channelName"
               dir="auto"
               :title="channel.name"
               :to="`/channel/${channel.id}`"
             >
               {{ channel.name }}
-            </component>
+            </router-link>
             <div
-              v-if="!hideUnsubscribeButton"
               class="unsubscribeContainer"
             >
               <ft-subscribe-button
@@ -136,11 +133,6 @@ const channelList = computed(() => {
   } else {
     return subscribedChannels.value
   }
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideUnsubscribeButton = computed(() => {
-  return store.getters.getHideUnsubscribeButton
 })
 
 /** @type {import('vue').ComputedRef<'local' | 'invidious'>} */
@@ -290,8 +282,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', keyboardShortcutHandler)
 })
-
-const enableChannelLinks = computed(() => !store.getters.getDisableChannelLinks)
 
 </script>
 <style scoped src="./SubscribedChannels.css" />

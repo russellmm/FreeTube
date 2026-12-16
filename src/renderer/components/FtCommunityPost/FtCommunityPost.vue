@@ -10,7 +10,7 @@
         v-if="authorThumbnail"
       >
         <router-link
-          v-if="enableChannelLinks && authorId"
+          v-if="authorId"
           :to="`/channel/${authorId}`"
           tabindex="-1"
           aria-hidden="true"
@@ -33,7 +33,7 @@
         dir="auto"
       >
         <router-link
-          v-if="authorId && enableChannelLinks"
+          v-if="authorId"
           :to="`/channel/${authorId}`"
           class="authorNameLink"
         >
@@ -336,7 +336,6 @@ if (postType === 'multiImage' && postContent.content.length > 0) {
   })
 }
 
-const enableChannelLinks = computed(() => !store.getters.getDisableChannelLinks)
 </script>
 
 <style scoped src="./FtCommunityPost.scss" lang="scss" />

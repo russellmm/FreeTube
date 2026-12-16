@@ -52,37 +52,28 @@
       <div
         class="profileRow"
       >
-        <div
-          v-if="!hideUploader"
-        >
-          <component
-            :is="enableChannelLinks ? 'RouterLink' : 'div'"
+        <div>
+          <RouterLink
             :to="`/channel/${channelId}`"
           >
             <img
               :src="channelThumbnail"
-              :class="enableChannelLinks ? '' : 'initialCursor'"
               class="channelThumbnail"
               alt=""
             >
-          </component>
+          </RouterLink>
         </div>
         <div>
-          <div
-            v-if="!hideUploader"
-          >
-            <component
-              :is="enableChannelLinks ? 'RouterLink' : 'span'"
+          <div>
+            <RouterLink
               :to="`/channel/${channelId}`"
-              :class="enableChannelLinks ? '' : 'initialCursor'"
               class="channelName"
               dir="auto"
             >
               {{ channelName }}
-            </component>
+            </RouterLink>
           </div>
           <FtSubscribeButton
-            v-if="!hideUnsubscribeButton"
             :channel-id="channelId"
             :channel-name="channelName"
             :channel-thumbnail="channelThumbnail"
@@ -118,13 +109,6 @@
           />
         </span>
         <span class="videoOptionsMobileRow">
-          <FtIconButton
-            v-if="USING_ELECTRON && externalPlayer !== ''"
-            :title="t('Video.External Player.OpenInTemplate', { externalPlayer })"
-            :icon="['fas', 'external-link-alt']"
-            theme="secondary"
-            @click="handleExternalPlayer"
-          />
           <FtIconButton
             v-if="!isUpcoming"
             :title="t('Change Format.Change Media Formats')"
@@ -274,7 +258,6 @@ const props = defineProps({
 
 const emit = defineEmits([
   'change-format',
-  'pause-player',
   'save-watched-progress',
   'reload-player',
   'toggle-youtube-player',
@@ -296,12 +279,6 @@ const showAiBadge = computed(() => {
 
 /** @type {import('vue').ComputedRef<boolean>} */
 const hideSharingActions = computed(() => store.getters.getHideSharingActions)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideUnsubscribeButton = computed(() => store.getters.getHideUnsubscribeButton)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideUploader = computed(() => store.getters.getHideUploader)
 
 /** @type {import('vue').ComputedRef<boolean>} */
 const hideVideoLikesAndDislikes = computed(() => store.getters.getHideVideoLikesAndDislikes)
@@ -375,73 +352,6 @@ const watchedProgressSavingInSemiAutoMode = computed(() => {
 
 function saveWatchedProgressManually() {
   emit('save-watched-progress')
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const rememberHistory = computed(() => store.getters.getRememberHistory)
-
-const historyEntryExists = computed(() => store.getters.getHistoryCacheById[props.id] !== undefined)
-
-/** @type {import('vue').ComputedRef<string>} */
-const externalPlayer = computed(() => store.getters.getExternalPlayer)
-
-/** @type {import('vue').ComputedRef<number>} */
-const defaultPlayback = computed(() => store.getters.getDefaultPlayback)
-
-function handleExternalPlayer() {
-  emit('pause-player')
-
-  let payload
-
-  // Only play video in non playlist mode when user playlist detected
-  if (props.inUserPlaylist) {
-    payload = {
-      videoId: props.id,
-      startTime: props.getTimestamp(),
-      playbackRate: defaultPlayback.value,
-    }
-  } else {
-    const playlistState = props.getPlaylistState()
-
-    payload = {
-      videoId: props.id,
-      playlistId: props.playlistId,
-      startTime: props.getTimestamp(),
-      playbackRate: defaultPlayback.value,
-      playlistIndex: playlistState.index,
-      playlistReverse: playlistState.reverse,
-      playlistShuffle: playlistState.shuffle,
-      playlistLoop: playlistState.loop
-    }
-  }
-
-  if (process.env.IS_ELECTRON) {
-    window.ftElectron.openInExternalPlayer(payload)
-  }
-
-  if (rememberHistory.value) {
-    // Marking as watched
-    const videoData = {
-      videoId: props.id,
-      title: props.title,
-      author: props.channelName,
-      authorId: props.channelId,
-      published: props.published,
-      description: props.description,
-      viewCount: props.viewCount,
-      lengthSeconds: props.lengthSeconds,
-      watchProgress: 0,
-      timeWatched: Date.now(),
-      isLive: false,
-      type: 'video'
-    }
-
-    store.dispatch('updateHistory', videoData)
-
-    if (!historyEntryExists.value) {
-      showToast(t('Video.Video has been marked as watched'))
-    }
-  }
 }
 
 onMounted(() => {
@@ -551,7 +461,6 @@ function removeFromQuickBookmarkPlaylist() {
   showToast(t('Video.Video has been removed from your saved list'))
 }
 
-const enableChannelLinks = computed(() => !store.getters.getDisableChannelLinks)
 </script>
 
 <style scoped src="./WatchVideoInfo.css" />

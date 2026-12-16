@@ -55,7 +55,6 @@
         :can-move-video-up="canMoveVideoUp"
         :can-move-video-down="canMoveVideoDown"
         :can-remove-from-playlist="canRemoveFromPlaylist"
-        @pause-player="pausePlayer"
         @move-video-up="moveVideoUp"
         @move-video-down="moveVideoDown"
         @move-video-to-the-top="moveVideoToTheTop"
@@ -164,7 +163,6 @@ const emit = defineEmits([
   'move-video-up',
   'move-video-to-the-top',
   'move-video-to-the-bottom',
-  'pause-player',
   'remove-from-playlist',
   'drag-video',
   'drag-video-end'
@@ -208,10 +206,6 @@ function onVisibilityChanged(isVisible) {
       stopWatchingInitialVisibleState = null
     }
   }
-}
-
-function pausePlayer() {
-  emit('pause-player')
 }
 
 /**

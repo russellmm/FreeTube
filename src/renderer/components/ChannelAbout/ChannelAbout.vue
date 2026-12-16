@@ -118,7 +118,6 @@
           dir="auto"
         >
           <router-link
-            v-if="!hideSearchBar"
             class="aboutTagLink"
             :title="$t('Channel.About.Tags.Search for', { tag })"
             :to="{
@@ -128,12 +127,6 @@
           >
             {{ tag }}
           </router-link>
-          <span
-            v-else
-            class="aboutTagLink"
-          >
-            {{ tag }}
-          </span>
         </li>
       </ul>
     </template>
@@ -206,11 +199,6 @@ const props = defineProps({
 /** @type {import('vue').ComputedRef<boolean>} */
 const hideFeaturedChannels = computed(() => {
   return store.getters.getHideFeaturedChannels
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideSearchBar = computed(() => {
-  return store.getters.getHideSearchBar
 })
 
 /** @type {import('vue').ComputedRef<{ sortBy: string, time: string, type: string, duration: string, features: string[] }>} */

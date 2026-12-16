@@ -332,15 +332,12 @@ function updateEnterFullscreenOnDisplayRotate(value) {
   store.dispatch('updateEnterFullscreenOnDisplayRotate', value)
 }
 
-/** @type {import('vue').ComputedRef<string>} */
-const externalPlayer = computed(() => store.getters.getExternalPlayer)
-
 const defaultViewingMode = computed(() => {
   /** @type {'default' | 'theatre' | 'fullwindow' | 'fullscreen' | 'pip' | 'external_player'} */
   const defaultViewingMode = store.getters.getDefaultViewingMode
 
-  if ((defaultViewingMode === 'external_player' && (!process.env.IS_ELECTRON || externalPlayer.value === '')) ||
-    (!process.env.IS_ELECTRON && (defaultViewingMode === 'fullscreen' || defaultViewingMode === 'pip'))) {
+  // External player and theatre mode no longer exist
+  if (defaultViewingMode === 'external_player' || defaultViewingMode === 'theatre') {
     return 'default'
   }
 
@@ -350,24 +347,12 @@ const defaultViewingMode = computed(() => {
 const viewingModeNames = computed(() => {
   const viewingModeNames = [
     t('Settings.General Settings.Thumbnail Preference.Default'),
-    t('Settings.Player Settings.Default Viewing Mode.Theater'),
     t('Video.Player.Full Window'),
     t('Settings.Player Settings.Default Viewing Mode.Full Window (Always On)'),
-
-    ...process.env.IS_ELECTRON
-      ? [
-          t('Settings.Player Settings.Default Viewing Mode.Full Screen'),
-          t('Settings.Player Settings.Default Viewing Mode.Full Screen (Always On)'),
-          t('Settings.Player Settings.Default Viewing Mode.Picture in Picture')
-        ]
-      : []
+    t('Settings.Player Settings.Default Viewing Mode.Full Screen'),
+    t('Settings.Player Settings.Default Viewing Mode.Full Screen (Always On)'),
+    t('Settings.Player Settings.Default Viewing Mode.Picture in Picture')
   ]
-
-  if (process.env.IS_ELECTRON && externalPlayer.value !== '') {
-    viewingModeNames.push(
-      t('Settings.Player Settings.Default Viewing Mode.External Player', { externalPlayerName: externalPlayer.value })
-    )
-  }
 
   return viewingModeNames
 })
@@ -375,22 +360,12 @@ const viewingModeNames = computed(() => {
 const viewingModeValues = computed(() => {
   const viewingModeValues = [
     'default',
-    'theatre',
     'fullwindow',
     'fullwindow_always_on',
-
-    ...process.env.IS_ELECTRON
-      ? [
-          'fullscreen',
-          'fullscreen_always_on',
-          'pip',
-        ]
-      : []
+    'fullscreen',
+    'fullscreen_always_on',
+    'pip',
   ]
-
-  if (process.env.IS_ELECTRON && externalPlayer.value !== '') {
-    viewingModeValues.push('external_player')
-  }
 
   return viewingModeValues
 })

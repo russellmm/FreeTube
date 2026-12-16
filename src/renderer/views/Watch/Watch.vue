@@ -12,7 +12,6 @@
       :fullscreen="true"
     />
     <div
-      v-if="(isFamilyFriendly || !showFamilyFriendlyOnly)"
       class="videoArea"
     >
       <div class="videoAreaMargin">
@@ -120,12 +119,8 @@
         </div>
       </div>
     </div>
-    <ft-age-restricted
-      v-if="(!isLoading && !isFamilyFriendly && showFamilyFriendlyOnly)"
-      class="ageRestricted"
-    />
     <div
-      v-if="!thumbnailOnly && (isFamilyFriendly || !showFamilyFriendlyOnly)"
+      v-if="!thumbnailOnly"
       class="infoArea"
     >
       <watch-video-info
@@ -157,7 +152,6 @@
         class="watchVideo"
         :class="{ theatreWatchVideo: useTheatreMode }"
         @change-format="handleFormatChange"
-        @pause-player="pausePlayer"
         @save-watched-progress="handleWatchProgressManualSave"
         @reload-player="onManualReloadRequested"
         @toggle-youtube-player="toggleYoutubePlayer"

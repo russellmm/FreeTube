@@ -204,7 +204,6 @@ onMounted(async () => {
       document.addEventListener('click', handleClick)
       document.addEventListener('auxclick', handleAuxClick)
       enableOpenUrl()
-      store.dispatch('getExternalPlayerCmdArgumentsData')
     }
 
     dataReady.value = true

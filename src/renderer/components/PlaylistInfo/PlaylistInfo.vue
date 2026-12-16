@@ -110,8 +110,7 @@
     <div
       class="channelShareWrapper"
     >
-      <component
-        :is="enableChannelLinks ? 'router-link' : 'div'"
+      <router-link
         v-if="!isUserPlaylist && channelId"
         class="playlistChannel"
         :to="`/channel/${channelId}`"
@@ -128,7 +127,7 @@
         >
           {{ channelName }}
         </h3>
-      </component>
+      </router-link>
 
       <div class="playlistOptionsAndSearch">
         <div class="playlistOptions">
@@ -959,7 +958,6 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', keyboardShortcutHandler)
 })
 
-const enableChannelLinks = computed(() => !store.getters.getDisableChannelLinks)
 </script>
 
 <style scoped lang="scss" src="./PlaylistInfo.scss" />

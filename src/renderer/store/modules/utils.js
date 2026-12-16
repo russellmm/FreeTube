@@ -2,7 +2,6 @@ import i18n from '../../i18n/index'
 
 import {
   CHANNEL_HANDLE_REGEX,
-  createWebURL,
   getVideoParamsFromUrl,
   replaceFilenameForbiddenChars,
   searchFiltersMatch,
@@ -31,9 +30,6 @@ const state = {
     duration: '',
     features: [],
   },
-  externalPlayerNames: [],
-  externalPlayerValues: [],
-  externalPlayerCmdArguments: {},
   subscriptionFirstAutoFetchRunData: {
     videos: false,
     posts: false,
@@ -105,18 +101,6 @@ const getters = {
 
   getProgressBarPercentage(state) {
     return state.progressBarPercentage
-  },
-
-  getExternalPlayerNames(state) {
-    return state.externalPlayerNames
-  },
-
-  getExternalPlayerValues(state) {
-    return state.externalPlayerValues
-  },
-
-  getExternalPlayerCmdArguments (state) {
-    return state.externalPlayerCmdArguments
   },
 
   getSubscriptionForVideosFirstAutoFetchRun(state) {
@@ -551,25 +535,6 @@ const actions = {
     commit('setSessionSearchHistory', [])
   },
 
-  async getExternalPlayerCmdArgumentsData ({ commit }) {
-    const url = createWebURL('/static/external-player-map.json')
-    const externalPlayerMap = await (await fetch(url)).json()
-    // Sort external players alphabetically & case-insensitive, keep default entry at the top
-    const playerNone = externalPlayerMap.shift()
-    externalPlayerMap.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
-    externalPlayerMap.unshift(playerNone)
-
-    const externalPlayerNames = externalPlayerMap.map((entry) => { return entry.name })
-    const externalPlayerValues = externalPlayerMap.map((entry) => { return entry.value })
-    const externalPlayerCmdArguments = externalPlayerMap.reduce((result, item) => {
-      result[item.value] = item.cmdArguments
-      return result
-    }, {})
-
-    commit('setExternalPlayerNames', externalPlayerNames)
-    commit('setExternalPlayerValues', externalPlayerValues)
-    commit('setExternalPlayerCmdArguments', externalPlayerCmdArguments)
-  },
 }
 
 const mutations = {
@@ -689,18 +654,6 @@ const mutations = {
 
   setSearchFeatures (state, value) {
     state.searchSettings.features = value
-  },
-
-  setExternalPlayerNames (state, value) {
-    state.externalPlayerNames = value
-  },
-
-  setExternalPlayerValues (state, value) {
-    state.externalPlayerValues = value
-  },
-
-  setExternalPlayerCmdArguments (state, value) {
-    state.externalPlayerCmdArguments = value
   },
 
   // Use this to set the app title / document.title

@@ -5,7 +5,7 @@
       :fullscreen="true"
     />
     <ChannelDetails
-      v-else-if="(isFamilyFriendly || !showFamilyFriendlyOnly)"
+      v-else
       :id="id"
       :name="channelName"
       :banner-url="bannerUrl"
@@ -24,7 +24,7 @@
       @subscribed="handleSubscription"
     />
     <FtCard
-      v-if="!isLoading && !errorMessage && (isFamilyFriendly || !showFamilyFriendlyOnly)"
+      v-if="!isLoading && !errorMessage"
       class="card"
     >
       <ChannelAbout
@@ -224,11 +224,6 @@
         {{ errorMessage }}
       </p>
     </FtCard>
-    <FtAgeRestricted
-      v-else-if="!isLoading && (!isFamilyFriendly && showFamilyFriendlyOnly)"
-      class="ageRestricted"
-      :is-channel="true"
-    />
   </div>
 </template>
 
@@ -243,7 +238,6 @@ import { YTNodes } from 'youtubei.js'
 import ChannelAbout from '../../components/ChannelAbout/ChannelAbout.vue'
 import ChannelDetails from '../../components/ChannelDetails/ChannelDetails.vue'
 import ChannelHome from '../../components/ChannelHome/ChannelHome.vue'
-import FtAgeRestricted from '../../components/FtAgeRestricted/FtAgeRestricted.vue'
 import FtAutoLoadNextPageWrapper from '../../components/FtAutoLoadNextPageWrapper.vue'
 import FtCard from '../../components/ft-card/ft-card.vue'
 import FtElementList from '../../components/FtElementList/FtElementList.vue'
@@ -391,9 +385,6 @@ const backendPreference = computed(() => store.getters.getBackendPreference)
 
 /** @type {import('vue').ComputedRef<boolean>} */
 const backendFallback = computed(() => store.getters.getBackendFallback)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const showFamilyFriendlyOnly = computed(() => store.getters.getShowFamilyFriendlyOnly)
 
 /** @type {import('vue').ComputedRef<string>} */
 const currentInvidiousInstanceUrl = computed(() => {

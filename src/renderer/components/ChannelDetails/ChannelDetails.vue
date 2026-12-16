@@ -57,7 +57,7 @@
           />
 
           <FtSubscribeButton
-            v-if="!hideUnsubscribeButton && (!hasErrorMessage || isSubscribed)"
+            v-if="!hasErrorMessage || isSubscribed"
             :channel-id="id"
             :channel-name="name"
             :channel-thumbnail="thumbnailUrl"
@@ -311,11 +311,6 @@ const hideChannelSubscriptions = computed(() => {
 /** @type {import('vue').ComputedRef<boolean>} */
 const hideSharingActions = computed(() => {
   return store.getters.getHideSharingActions
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideUnsubscribeButton = computed(() => {
-  return store.getters.getHideUnsubscribeButton
 })
 
 const formattedSubCount = computed(() => {

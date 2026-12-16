@@ -99,9 +99,6 @@ const backendPreference = computed(() => store.getters.getBackendPreference)
 const backendFallback = computed(() => store.getters.getBackendFallback)
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const showFamilyFriendlyOnly = computed(() => store.getters.getShowFamilyFriendlyOnly)
-
-/** @type {import('vue').ComputedRef<boolean>} */
 const rememberSearchHistory = computed(() => store.getters.getRememberSearchHistory)
 
 /** @type {import('vue').ComputedRef<boolean>} */
@@ -215,7 +212,7 @@ async function performSearchLocal(payload) {
     const { results, continuationData, validResultsCount } = await getLocalSearchResults(
       payload.query,
       payload.searchSettings,
-      showFamilyFriendlyOnly.value
+      false
     )
 
     apiUsed.value = 'local'

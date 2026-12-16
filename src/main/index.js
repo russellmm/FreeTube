@@ -28,7 +28,6 @@ import { brotliDecompress } from 'zlib'
 import contextMenu from 'electron-context-menu'
 
 import packageDetails from '../../package.json'
-import { handleOpenInExternalPlayer } from './externalPlayer'
 import { generatePoToken } from './poTokenGenerator'
 import { guardYoutubeFallbackWebviews, prepareYoutubeFallback } from './youtubeFallback'
 import { isFreeTubeUrl } from './utils'
@@ -395,8 +394,6 @@ function runApp() {
     })
   }
 
-  let proxyUrl
-
   app.on('ready', async (_, __) => {
     if (process.platform === 'darwin') {
       const dockMenu = Menu.buildFromTemplate([
@@ -519,28 +516,12 @@ function runApp() {
     }
 
     let disableSmoothScrolling = false
-    let useProxy = false
-    let proxyProtocol = 'socks5'
-    let proxyHostname = '127.0.0.1'
-    let proxyPort = '9050'
 
     if (docArray?.length > 0) {
       docArray.forEach((doc) => {
         switch (doc._id) {
           case 'disableSmoothScrolling':
             disableSmoothScrolling = doc.value
-            break
-          case 'useProxy':
-            useProxy = doc.value
-            break
-          case 'proxyProtocol':
-            proxyProtocol = doc.value
-            break
-          case 'proxyHostname':
-            proxyHostname = doc.value
-            break
-          case 'proxyPort':
-            proxyPort = doc.value
             break
           case 'backendFallback':
             backendFallback = doc.value
@@ -561,14 +542,6 @@ function runApp() {
       app.commandLine.appendSwitch('disable-smooth-scrolling')
     } else {
       app.commandLine.appendSwitch('enable-smooth-scrolling')
-    }
-
-    if (useProxy) {
-      proxyUrl = `${proxyProtocol}://${proxyHostname}:${proxyPort}`
-
-      session.defaultSession.setProxy({
-        proxyRules: proxyUrl
-      })
     }
 
     const fixedUserAgent = session.defaultSession.getUserAgent()
@@ -660,9 +633,6 @@ function runApp() {
 
         // YouTube doesn't send the Content-Type header for the media requests, so we shouldn't either
         delete requestHeaders['Content-Type']
-      } else if (urlObj.origin === 'https://ipwho.is') {
-        // Fix the CORS error with the proxy test button
-        requestHeaders = {}
       } else if (webContents) {
         const invidiousAuthorization = invidiousAuthorizations.get(webContents.id)
 
@@ -811,15 +781,6 @@ function runApp() {
 
     if (isDebug) {
       mainWindow.webContents.openDevTools()
-    }
-  })
-
-  app.on('login', async (event, webContents, request, authInfo, callback) => {
-    if (authInfo.isProxy) {
-      event.preventDefault()
-      const proxyUsername = (await baseHandlers.settings._findOne('proxyUsername'))?.value
-      const proxyPassword = (await baseHandlers.settings._findOne('proxyPassword'))?.value
-      callback(proxyUsername, proxyPassword)
     }
   })
 
@@ -1348,30 +1309,8 @@ function runApp() {
 
   ipcMain.handle(IpcChannels.GENERATE_PO_TOKEN, (event, videoId, context, initialAttestationData, ytConfig) => {
     if (isFreeTubeUrl(event.senderFrame.url)) {
-      return generatePoToken(videoId, context, initialAttestationData, ytConfig, proxyUrl)
+      return generatePoToken(videoId, context, initialAttestationData, ytConfig)
     }
-  })
-
-  ipcMain.on(IpcChannels.ENABLE_PROXY, (event, url) => {
-    if (!isFreeTubeUrl(event.senderFrame.url)) {
-      return
-    }
-
-    session.defaultSession.setProxy({
-      proxyRules: url
-    })
-    proxyUrl = url
-    session.defaultSession.closeAllConnections()
-  })
-
-  ipcMain.on(IpcChannels.DISABLE_PROXY, (event) => {
-    if (!isFreeTubeUrl(event.senderFrame.url)) {
-      return
-    }
-
-    session.defaultSession.setProxy({})
-    proxyUrl = undefined
-    session.defaultSession.closeAllConnections()
   })
 
   // #region navigation history
@@ -1612,8 +1551,6 @@ function runApp() {
       searchQueryText
     })
   })
-
-  ipcMain.on(IpcChannels.OPEN_IN_EXTERNAL_PLAYER, handleOpenInExternalPlayer)
 
   ipcMain.handle(IpcChannels.GET_REPLACE_HTTP_CACHE, (event) => {
     if (isFreeTubeUrl(event.senderFrame.url)) {

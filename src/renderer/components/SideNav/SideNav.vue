@@ -142,12 +142,10 @@
         v-if="!hideActiveSubscriptions"
         class="mobileHidden"
       >
-        <component
-          :is="enableChannelLinks ? 'router-link' : 'span'"
+        <router-link
           v-for="channel in activeSubscriptions"
           :key="channel.id"
           :to="`/channel/${channel.id}`"
-          :class="enableChannelLinks ? '' : 'disabledIcon'"
           class="navChannel channelLink mobileHidden"
           :title="channel.name"
           role="button"
@@ -177,7 +175,7 @@
           >
             {{ channel.name }}
           </p>
-        </component>
+        </router-link>
       </div>
     </div>
   </FtFlexBox>
@@ -290,7 +288,6 @@ const settingsTitle = computed(() => {
   )
 })
 
-const enableChannelLinks = computed(() => !store.getters.getDisableChannelLinks)
 </script>
 
 <style scoped src="./SideNav.css" />

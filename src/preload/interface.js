@@ -36,17 +36,6 @@ export default {
   },
 
   /**
-   * @param {string} url
-   */
-  enableProxy: (url) => {
-    ipcRenderer.send(IpcChannels.ENABLE_PROXY, url)
-  },
-
-  disableProxy: () => {
-    ipcRenderer.send(IpcChannels.DISABLE_PROXY)
-  },
-
-  /**
    * @param {string} authorization
    * @param {string} url
    */
@@ -151,30 +140,6 @@ export default {
 
   relaunch: () => {
     ipcRenderer.send(IpcChannels.RELAUNCH_REQUEST)
-  },
-
-  /**
-   * @param {import('../main/externalPlayer').ExternalPlayerPayload} payload
-   */
-  openInExternalPlayer: (payload) => {
-    // require the user to have interacted with the page recently
-    if (navigator.userActivation.isActive) {
-      ipcRenderer.send(IpcChannels.OPEN_IN_EXTERNAL_PLAYER, payload)
-    }
-  },
-
-  /**
-   * @param {(
-   *   externalPlayer: string,
-   *   unsuportedActions: (import('../constants').UnsupportedPlayerAction)[],
-   *   isPlaylist: boolean
-   * ) => void} handler
-   */
-  handleOpenInExternalPlayerResult: (handler) => {
-    ipcRenderer.on(IpcChannels.OPEN_IN_EXTERNAL_PLAYER_RESULT,
-      (event, externalPlayer, unsupportedActions, isPlaylist) => {
-        handler(externalPlayer, unsupportedActions, isPlaylist)
-      })
   },
 
   /**

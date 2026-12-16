@@ -1,161 +1,155 @@
 <template>
   <div class="settingsPage">
-    <template v-if="unlocked">
-      <FtCard
-        v-if="!isInDesktopView"
-        class="settingsSearchMobileCard"
-      >
-        <div class="settingsSearchMobileRow">
-          <button
-            v-if="settingsSectionTypeOpenInMobile != null"
-            class="returnToMenuMobileButton"
-            :class="{ returnToMenuMobileButtonHidden: isSearching }"
-            :aria-label="t('Settings.Return to Settings Menu')"
-            :aria-hidden="isSearching"
-            :tabindex="isSearching ? -1 : 0"
-            :title="t('Settings.Return to Settings Menu')"
-            @click="returnToSettingsMenu"
-          >
-            <FontAwesomeIcon
-              class="returnToMenuMobileIcon"
-              :icon="['fas', 'angle-left']"
-            />
-          </button>
-          <FtInput
-            ref="settingsSearchMobileRef"
-            class="settingsSearchMobile"
-            :placeholder="t('Settings.Search Settings')"
-            :value="searchQuery"
-            :show-action-button="false"
-            :show-clear-text-button="true"
-            @input="updateSearchQuery"
-            @clear="clearSearch"
-            @keydown.arrow-down.exact="focusFirstSearchResult"
-          />
-        </div>
-      </FtCard>
-      <FtSettingsMenu
-        v-show="isInDesktopView || (!isSearching && settingsSectionTypeOpenInMobile == null)"
-        ref="menuRef"
-        :settings-sections="settingsSectionComponents"
-        :active-section="activeSection"
-        @navigate-to-section="navigateToSection"
-      />
-      <div
-        v-show="isInDesktopView || isSearching || settingsSectionTypeOpenInMobile != null"
-        class="settingsContent"
-      >
-        <div
-          ref="switchRowRef"
-          class="switchRow"
-          data-section="general"
+    <FtCard
+      v-if="!isInDesktopView"
+      class="settingsSearchMobileCard"
+    >
+      <div class="settingsSearchMobileRow">
+        <button
+          v-if="settingsSectionTypeOpenInMobile != null"
+          class="returnToMenuMobileButton"
+          :class="{ returnToMenuMobileButtonHidden: isSearching }"
+          :aria-label="t('Settings.Return to Settings Menu')"
+          :aria-hidden="isSearching"
+          :tabindex="isSearching ? -1 : 0"
+          :title="t('Settings.Return to Settings Menu')"
+          @click="returnToSettingsMenu"
         >
-          <FtInput
-            v-if="isInDesktopView"
-            ref="settingsSearchDesktopRef"
-            class="settingsSearchDesktop"
-            :placeholder="t('Settings.Search Settings')"
-            :value="searchQuery"
-            :show-action-button="false"
-            :show-clear-text-button="true"
-            @input="updateSearchQuery"
-            @clear="clearSearch"
-            @keydown.arrow-down.exact="focusFirstSearchResult"
+          <FontAwesomeIcon
+            class="returnToMenuMobileIcon"
+            :icon="['fas', 'angle-left']"
           />
-          <FtToggleSwitch
-            class="settingsToggle"
-            :label="t('Settings.Sort Settings Sections (A-Z)')"
-            :default-value="settingsSectionSortEnabled"
-            @change="updateSettingsSectionSortEnabled"
-          />
-          <FtButton
-            v-if="USING_ELECTRON"
-            class="keyboardShortcutsButton"
-            :label="t('KeyboardShortcutPrompt.Show Keyboard Shortcuts')"
-            :icon="['fas', 'keyboard']"
-            @click="showKeyboardShortcutPrompt"
-          />
-        </div>
-        <div
-          v-if="isSearching"
-          class="settingsSearchResults"
-        >
-          <FtCard
-            v-if="matchingSections.length === 0"
-            class="settingsSearchEmptyCard"
-          >
-            <p
-              class="settingsSearchStatus settingsSearchStatusHidden"
-              role="status"
-              aria-atomic="true"
-            >
-              {{ searchResultsStatus }}
-            </p>
-            <p class="settingsSearchEmpty">
-              {{ t('Settings.No Matching Settings') }}
-            </p>
-          </FtCard>
-          <FtCard
-            v-else
-            class="settingsSearchResultsCard"
-          >
-            <p
-              class="settingsSearchStatus"
-              role="status"
-              aria-atomic="true"
-            >
-              {{ searchResultsStatus }}
-            </p>
-            <section
-              v-for="section in matchingSections"
-              :key="section.type"
-              class="settingsSearchGroup"
-            >
-              <h2>
-                {{ section.title }}
-              </h2>
-              <button
-                v-for="(result, index) in section.results"
-                :key="index"
-                class="settingsSearchResult"
-                @click="selectSearchResult(result)"
-                @keydown.arrow-up.exact.stop.prevent="navigateSearchResults($event, -1)"
-                @keydown.arrow-down.exact.stop.prevent="navigateSearchResults($event, 1)"
-              >
-                <span class="settingsSearchResultText">
-                  <span>{{ result.label }}</span>
-                  <small v-if="result.context">{{ result.context }}</small>
-                </span>
-                <FontAwesomeIcon
-                  class="settingsSearchResultIcon"
-                  :icon="['fas', 'chevron-right']"
-                  aria-hidden="true"
-                />
-              </button>
-            </section>
-          </FtCard>
-        </div>
-        <div
-          v-show="!isSearching"
-          ref="settingsSectionsRef"
-          class="settingsSections"
-        >
-          <component
-            :is="section.component"
-            v-for="section in settingsSectionComponents"
-            :key="section.type"
-            ref="sectionRefs"
-            class="section"
-            :class="{ hideOnMobile: settingsSectionTypeOpenInMobile !== section.type }"
-            :data-section="section.type"
-          />
-        </div>
+        </button>
+        <FtInput
+          ref="settingsSearchMobileRef"
+          class="settingsSearchMobile"
+          :placeholder="t('Settings.Search Settings')"
+          :value="searchQuery"
+          :show-action-button="false"
+          :show-clear-text-button="true"
+          @input="updateSearchQuery"
+          @clear="clearSearch"
+          @keydown.arrow-down.exact="focusFirstSearchResult"
+        />
       </div>
-    </template>
-    <PasswordDialog
-      v-else
-      @unlocked="handleUnlock"
+    </FtCard>
+    <FtSettingsMenu
+      v-show="isInDesktopView || (!isSearching && settingsSectionTypeOpenInMobile == null)"
+      ref="menuRef"
+      :settings-sections="settingsSectionComponents"
+      :active-section="activeSection"
+      @navigate-to-section="navigateToSection"
     />
+    <div
+      v-show="isInDesktopView || isSearching || settingsSectionTypeOpenInMobile != null"
+      class="settingsContent"
+    >
+      <div
+        ref="switchRowRef"
+        class="switchRow"
+        data-section="general"
+      >
+        <FtInput
+          v-if="isInDesktopView"
+          ref="settingsSearchDesktopRef"
+          class="settingsSearchDesktop"
+          :placeholder="t('Settings.Search Settings')"
+          :value="searchQuery"
+          :show-action-button="false"
+          :show-clear-text-button="true"
+          @input="updateSearchQuery"
+          @clear="clearSearch"
+          @keydown.arrow-down.exact="focusFirstSearchResult"
+        />
+        <FtToggleSwitch
+          class="settingsToggle"
+          :label="t('Settings.Sort Settings Sections (A-Z)')"
+          :default-value="settingsSectionSortEnabled"
+          @change="updateSettingsSectionSortEnabled"
+        />
+        <FtButton
+          v-if="USING_ELECTRON"
+          class="keyboardShortcutsButton"
+          :label="t('KeyboardShortcutPrompt.Show Keyboard Shortcuts')"
+          :icon="['fas', 'keyboard']"
+          @click="showKeyboardShortcutPrompt"
+        />
+      </div>
+      <div
+        v-if="isSearching"
+        class="settingsSearchResults"
+      >
+        <FtCard
+          v-if="matchingSections.length === 0"
+          class="settingsSearchEmptyCard"
+        >
+          <p
+            class="settingsSearchStatus settingsSearchStatusHidden"
+            role="status"
+            aria-atomic="true"
+          >
+            {{ searchResultsStatus }}
+          </p>
+          <p class="settingsSearchEmpty">
+            {{ t('Settings.No Matching Settings') }}
+          </p>
+        </FtCard>
+        <FtCard
+          v-else
+          class="settingsSearchResultsCard"
+        >
+          <p
+            class="settingsSearchStatus"
+            role="status"
+            aria-atomic="true"
+          >
+            {{ searchResultsStatus }}
+          </p>
+          <section
+            v-for="section in matchingSections"
+            :key="section.type"
+            class="settingsSearchGroup"
+          >
+            <h2>
+              {{ section.title }}
+            </h2>
+            <button
+              v-for="(result, index) in section.results"
+              :key="index"
+              class="settingsSearchResult"
+              @click="selectSearchResult(result)"
+              @keydown.arrow-up.exact.stop.prevent="navigateSearchResults($event, -1)"
+              @keydown.arrow-down.exact.stop.prevent="navigateSearchResults($event, 1)"
+            >
+              <span class="settingsSearchResultText">
+                <span>{{ result.label }}</span>
+                <small v-if="result.context">{{ result.context }}</small>
+              </span>
+              <FontAwesomeIcon
+                class="settingsSearchResultIcon"
+                :icon="['fas', 'chevron-right']"
+                aria-hidden="true"
+              />
+            </button>
+          </section>
+        </FtCard>
+      </div>
+      <div
+        v-show="!isSearching"
+        ref="settingsSectionsRef"
+        class="settingsSections"
+      >
+        <component
+          :is="section.component"
+          v-for="section in settingsSectionComponents"
+          :key="section.type"
+          ref="sectionRefs"
+          class="section"
+          :class="{ hideOnMobile: settingsSectionTypeOpenInMobile !== section.type }"
+          :data-section="section.type"
+        />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -167,18 +161,13 @@ import { useI18n } from 'vue-i18n'
 import GeneralSettings from '../../components/GeneralSettings/GeneralSettings.vue'
 import ThemeSettings from '../../components/ThemeSettings.vue'
 import PlayerSettings from '../../components/PlayerSettings/PlayerSettings.vue'
-import ExternalPlayerSettings from '../../components/ExternalPlayerSettings.vue'
 import SubscriptionSettings from '../../components/SubscriptionSettings/SubscriptionSettings.vue'
 import PrivacySettings from '../../components/PrivacySettings.vue'
 import DataSettings from '../../components/DataSettings/DataSettings.vue'
 import DistractionSettings from '../../components/DistractionSettings/DistractionSettings.vue'
-import ProxySettings from '../../components/ProxySettings/ProxySettings.vue'
 import SponsorBlockSettings from '../../components/SponsorBlockSettings.vue'
-import ParentalControlSettings from '../../components/ParentalControlSettings.vue'
 import AccountSettings from '../../components/AccountSettings/AccountSettings.vue'
 import ExperimentalSettings from '../../components/ExperimentalSettings/ExperimentalSettings.vue'
-import PasswordSettings from '../../components/PasswordSettings/PasswordSettings.vue'
-import PasswordDialog from '../../components/PasswordDialog/PasswordDialog.vue'
 import FtToggleSwitch from '../../components/FtToggleSwitch/FtToggleSwitch.vue'
 import FtButton from '../../components/FtButton/FtButton.vue'
 import FtCard from '../../components/ft-card/ft-card.vue'
@@ -231,14 +220,6 @@ const settingsComponentsData = computed(() => {
       icon: ['fas', 'circle-play'],
       component: PlayerSettings
     },
-    ...(process.env.IS_ELECTRON
-      ? [{
-          type: 'external-player',
-          title: t('Settings.External Player Settings.External Player Settings'),
-          icon: ['fas', 'clapperboard'],
-          component: ExternalPlayerSettings
-        }]
-      : []),
     {
       type: 'subscription',
       title: t('Settings.Subscription Settings.Subscription Settings'),
@@ -252,12 +233,6 @@ const settingsComponentsData = computed(() => {
       component: DistractionSettings
     },
     {
-      type: 'parental-control',
-      title: t('Settings.Parental Control Settings.Parental Control Settings'),
-      icon: ['fas', 'user-lock'],
-      component: ParentalControlSettings
-    },
-    {
       type: 'privacy',
       title: t('Settings.Privacy Settings.Privacy Settings'),
       icon: ['fas', 'lock'],
@@ -269,28 +244,12 @@ const settingsComponentsData = computed(() => {
       icon: ['fas', 'database'],
       component: DataSettings
     },
-    ...(process.env.IS_ELECTRON
-      ? [
-          {
-            type: 'proxy',
-            title: t('Settings.Proxy Settings.Proxy Settings'),
-            icon: ['fas', 'network-wired'],
-            component: ProxySettings
-          }
-        ]
-      : []),
     {
       type: 'sponsor-block',
       title: t('Settings.SponsorBlock Settings.SponsorBlock Settings'),
       // TODO: replace with SponsorBlock icon
       icon: ['fas', 'shield'],
       component: SponsorBlockSettings
-    },
-    {
-      type: 'password',
-      title: t('Settings.Password Settings.Password Settings'),
-      icon: ['fas', 'key'],
-      component: PasswordSettings
     },
     ...(process.env.IS_ELECTRON
       ? [{
@@ -355,19 +314,7 @@ const searchResultsStatus = computed(() => {
   return t('Settings.Settings found', { count }, count)
 })
 
-const unlocked = ref(store.getters.getSettingsPassword === '')
-
-if (unlocked.value) {
-  onMounted(handleMounted)
-}
-
-function handleUnlock() {
-  unlocked.value = true
-
-  nextTick(() => {
-    handleMounted()
-  })
-}
+onMounted(handleMounted)
 
 onBeforeUnmount(() => {
   document.removeEventListener('scroll', markScrolledToSectionAsActive)
