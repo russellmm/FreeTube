@@ -1763,8 +1763,6 @@ function runApp() {
               backendPreference = data.value
               await setMenu()
               break
-            case 'hideTrendingVideos':
-            case 'hidePopularVideos':
             case 'hidePlaylists':
               await setMenu()
               break
@@ -2440,8 +2438,6 @@ function runApp() {
 
   async function setMenu() {
     const sidenavSettings = baseHandlers.settings._findSidenavSettings()
-    const hideTrendingVideos = (await sidenavSettings.hideTrendingVideos)?.value
-    const hidePopularVideos = (await sidenavSettings.hidePopularVideos)?.value
     const hidePlaylists = (await sidenavSettings.hidePlaylists)?.value
 
     const template = [
@@ -2662,20 +2658,6 @@ function runApp() {
             label: 'Channels',
             click: (_menuItem, browserWindow, _event) => {
               navigateTo('/subscribedchannels', browserWindow)
-            },
-            type: 'normal'
-          },
-          (!hideTrendingVideos && (backendFallback || backendPreference === 'local')) && {
-            label: 'Trending',
-            click: (_menuItem, browserWindow, _event) => {
-              navigateTo('/trending', browserWindow)
-            },
-            type: 'normal'
-          },
-          (!hidePopularVideos && (backendFallback || backendPreference === 'invidious')) && {
-            label: 'Most Popular',
-            click: (_menuItem, browserWindow, _event) => {
-              navigateTo('/popular', browserWindow)
             },
             type: 'normal'
           },

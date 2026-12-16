@@ -213,7 +213,6 @@ const state = {
   hideLiveStreams: false,
   hideHeaderLogo: false,
   hidePlaylists: false,
-  hidePopularVideos: false,
   hideRecommendedVideos: false,
   hideSearchBar: false,
   hideSharingActions: false,
@@ -221,7 +220,6 @@ const state = {
   hideSubscriptionsShorts: false,
   hideSubscriptionsLive: false,
   hideSubscriptionsCommunity: false,
-  hideTrendingVideos: false,
   hideUnsubscribeButton: false,
   hideUpcomingPremieres: false,
   hideVideoLikesAndDislikes: false,
@@ -245,7 +243,6 @@ const state = {
   proxyPassword: '',
   proxyProtocol: 'socks5',
   proxyVideos: !process.env.SUPPORTS_LOCAL_API,
-  region: 'US',
   rememberHistory: true,
   rememberSearchHistory: true,
   // 'auto', 'semi-auto', 'never'
@@ -390,7 +387,6 @@ const sideEffectHandlers = {
     await Promise.allSettled(loadPromises)
 
     i18n.global.locale.value = targetLocale
-    await dispatch('getRegionData', targetLocale)
   },
 
   defaultInvidiousInstance: ({ commit, rootState }, value) => {

@@ -337,7 +337,6 @@ async function handleActionIconChange() {
       case 'channel':
       case 'hashtag':
       case 'post':
-      case 'trending':
       case 'subscriptions':
       case 'history':
       case 'userplaylists':

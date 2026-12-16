@@ -12,12 +12,6 @@ const state = {
   isSideNavOpen: false,
   outlinesHidden: true,
   sessionSearchHistory: [],
-  popularCache: null,
-  trendingCache: {
-    gaming: null,
-    sports: null,
-    podcasts: null
-  },
   cachedPlaylist: null,
   deArrowCache: {},
   showProgressBar: false,
@@ -30,8 +24,6 @@ const state = {
   toBeAddedToPlaylistVideoList: [],
   newPlaylistDefaultProperties: {},
   newPlaylistVideoObject: [],
-  regionNames: [],
-  regionValues: [],
   searchSettings: {
     prioritize: 'relevance',
     time: '',
@@ -42,12 +34,6 @@ const state = {
   externalPlayerNames: [],
   externalPlayerValues: [],
   externalPlayerCmdArguments: {},
-  lastPopularRefreshTimestamp: '',
-  lastTrendingRefreshTimestamp: {
-    gaming: '',
-    sports: '',
-    podcasts: ''
-  },
   subscriptionFirstAutoFetchRunData: {
     videos: false,
     liveStreams: false,
@@ -73,14 +59,6 @@ const getters = {
 
   getDeArrowCache: (state) => {
     return state.deArrowCache
-  },
-
-  getPopularCache(state) {
-    return state.popularCache
-  },
-
-  getTrendingCache(state) {
-    return state.trendingCache
   },
 
   getCachedPlaylist(state) {
@@ -131,14 +109,6 @@ const getters = {
     return state.progressBarPercentage
   },
 
-  getRegionNames(state) {
-    return state.regionNames
-  },
-
-  getRegionValues(state) {
-    return state.regionValues
-  },
-
   getExternalPlayerNames(state) {
     return state.externalPlayerNames
   },
@@ -149,14 +119,6 @@ const getters = {
 
   getExternalPlayerCmdArguments (state) {
     return state.externalPlayerCmdArguments
-  },
-
-  getLastTrendingRefreshTimestamp(state) {
-    return state.lastTrendingRefreshTimestamp
-  },
-
-  getLastPopularRefreshTimestamp(state) {
-    return state.lastPopularRefreshTimestamp
   },
 
   getSubscriptionForVideosFirstAutoFetchRun(state) {
@@ -309,17 +271,6 @@ const actions = {
     commit('setShowProgressBar', value)
   },
 
-  async getRegionData ({ commit }, locale) {
-    const localePathExists = process.env.GEOLOCATION_NAMES.includes(locale)
-
-    const url = createWebURL(`/static/geolocations/${localePathExists ? locale : 'en-US'}.json`)
-
-    const countries = await (await fetch(url)).json()
-
-    commit('setRegionNames', countries.names)
-    commit('setRegionValues', countries.codes)
-  },
-
   async getYoutubeUrlInfo({ rootState, state }, urlStr) {
     // Returns
     // - urlType [String] `video`, `playlist`
@@ -382,7 +333,7 @@ const actions = {
     const clipPattern = /^\/clip\/(?<clipId>.+)/
     const postPattern = /^\/post\/(?<postId>.+)/
     const showPattern = /^\/show\/VL(?<playlistId>.+)/
-    const feedPattern = /^\/feed\/(?<type>trending|subscriptions|history|playlists|you|library)/
+    const feedPattern = /^\/feed\/(?<type>subscriptions|history|playlists|you|library)/
     const typePatterns = new Map([
       ['playlist', /^(\/playlist\/?|\/embed(\/?videoseries)?)$/],
       ['show', showPattern],
@@ -586,15 +537,13 @@ const actions = {
         }
       }
       case 'feed': {
-        /** @type {'trending' | 'subscriptions' | 'history' | 'playlists' | 'you' | 'library'} */
+        /** @type {'subscriptions' | 'history' | 'playlists' | 'you' | 'library'} */
         const feedType = url.pathname.match(feedPattern).groups.type
 
         if (feedType === 'playlists' || feedType === 'you' || feedType === 'library') {
           return { urlType: 'userplaylists' }
-        } else if (process.env.SUPPORTS_LOCAL_API || feedType !== 'trending') {
-          return { urlType: feedType }
         }
-        // Can fall through if a trending URL is detected in a build without the local API
+        return { urlType: feedType }
       }
 
       default: {
@@ -722,34 +671,6 @@ const mutations = {
     state.newPlaylistVideoObject = payload
   },
 
-  setPopularCache (state, value) {
-    state.popularCache = value
-  },
-
-  setTrendingCache (state, { value, page }) {
-    state.trendingCache[page] = value
-  },
-
-  /**
-   * @param {typeof state} state
-   * @param {{page: 'gaming' | 'sports' | 'podcasts', timestamp: Date}} param1
-   */
-  setLastTrendingRefreshTimestamp (state, { page, timestamp }) {
-    state.lastTrendingRefreshTimestamp[page] = timestamp
-  },
-
-  setLastPopularRefreshTimestamp (state, timestamp) {
-    state.lastPopularRefreshTimestamp = timestamp
-  },
-
-  /**
-   * @param {typeof state} state
-   * @param {'gaming' | 'sports' | 'podcasts'} page
-   */
-  clearTrendingCache(state, page) {
-    state.trendingCache[page] = null
-  },
-
   setCachedPlaylist(state, value) {
     state.cachedPlaylist = value
   },
@@ -776,14 +697,6 @@ const mutations = {
 
   setSearchFeatures (state, value) {
     state.searchSettings.features = value
-  },
-
-  setRegionNames (state, value) {
-    state.regionNames = value
-  },
-
-  setRegionValues (state, value) {
-    state.regionValues = value
   },
 
   setExternalPlayerNames (state, value) {

@@ -51,50 +51,6 @@
         </p>
       </router-link>
       <router-link
-        v-if="SUPPORTS_LOCAL_API && !hideTrendingVideos && (backendFallback || backendPreference === 'local')"
-        class="navOption mobileHidden"
-        role="button"
-        to="/trending"
-        :title="$t('Trending.Trending')"
-      >
-        <div
-          class="thumbnailContainer"
-        >
-          <FontAwesomeIcon
-            :icon="['fas', 'fire']"
-            class="navIcon"
-            :class="applyNavIconExpand"
-          />
-        </div>
-        <p
-          class="navLabel"
-        >
-          {{ $t("Trending.Trending") }}
-        </p>
-      </router-link>
-      <router-link
-        v-if="!hidePopularVideos && (backendFallback || backendPreference === 'invidious')"
-        class="navOption mobileHidden"
-        role="button"
-        to="/popular"
-        :title="$t('Most Popular')"
-      >
-        <div
-          class="thumbnailContainer"
-        >
-          <FontAwesomeIcon
-            :icon="['fas', 'users']"
-            class="navIcon"
-            :class="applyNavIconExpand"
-          />
-        </div>
-        <p
-          class="navLabel"
-        >
-          {{ $t("Most Popular") }}
-        </p>
-      </router-link>
-      <router-link
         v-if="!hidePlaylists"
         class="navOption mobileShow"
         role="button"
@@ -243,16 +199,9 @@ import { KeyboardShortcuts } from '../../../constants'
 
 const { locale, t } = useI18n()
 
-const SUPPORTS_LOCAL_API = process.env.SUPPORTS_LOCAL_API
-
 /** @type {import('vue').ComputedRef<boolean>} */
 const isOpen = computed(() => {
   return store.getters.getIsSideNavOpen
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const backendFallback = computed(() => {
-  return store.getters.getBackendFallback
 })
 
 /** @type {import('vue').ComputedRef<'local' | 'invidious'>} */
@@ -297,18 +246,8 @@ const activeSubscriptions = computed(() => {
 })
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const hidePopularVideos = computed(() => {
-  return store.getters.getHidePopularVideos
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
 const hidePlaylists = computed(() => {
   return store.getters.getHidePlaylists
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideTrendingVideos = computed(() => {
-  return store.getters.getHideTrendingVideos
 })
 
 /** @type {import('vue').ComputedRef<boolean>} */

@@ -589,42 +589,6 @@ export async function getInvidiousSearchSuggestions(query) {
 }
 
 /**
- * @returns {Promise<{
- *  type: 'shortVideo',
- *  title: string,
- *  videoId: string,
- *  videoThumbnails: InvidiousThumbnailObject[],
- *  lengthSeconds: number,
- *  viewCount: number,
- *  author: string,
- *  authorId: string,
- *  authorUrl: string,
- *  published: number,
- *  publishedText: string
- * }[]>}
- */
-export async function getInvidiousPopularFeed() {
-  const response = await invidiousAPICall({
-    resource: 'popular',
-    id: '',
-    params: {}
-  })
-
-  const items = response.filter((item) => {
-    return item.type === 'video' || item.type === 'shortVideo' || item.type === 'channel' || item.type === 'playlist'
-  })
-
-  items.forEach((item) => {
-    if (item.type === 'video' || item.type === 'shortVideo') {
-      normalizeOneInvidiousVideoAttributes(item)
-      setPublishedTimestamp(item)
-    }
-  })
-
-  return items
-}
-
-/**
  * @param {string} query
  * @param {number} page
  * @param {any} searchSettings

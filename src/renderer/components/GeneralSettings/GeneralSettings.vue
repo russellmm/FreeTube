@@ -86,16 +86,6 @@
         @change="handleThumbnailPreferenceChange"
       />
       <FtSelect
-        v-if="regionDataLoaded"
-        :placeholder="t('Settings.General Settings.Region for Trending')"
-        :value="region"
-        :select-names="regionNames"
-        :select-values="regionValues"
-        :icon="['fas', 'globe']"
-        :tooltip="t('Tooltips.General Settings.Region for Trending')"
-        @change="updateRegion"
-      />
-      <FtSelect
         :placeholder="t('Settings.General Settings.External Link Handling.External Link Handling')"
         :value="externalLinkHandling"
         :select-names="externalLinkHandlingNames"
@@ -285,36 +275,20 @@ function updateBackendPreference(value) {
 /** @type {import('vue').ComputedRef<boolean>} */
 const hidePlaylists = computed(() => store.getters.getHidePlaylists)
 
-/** @type {import('vue').ComputedRef<boolean>} */
-const hidePopularVideos = computed(() => store.getters.getHidePopularVideos)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideTrendingVideos = computed(() => store.getters.getHideTrendingVideos)
-
 const INCLUDED_DEFAULT_PAGE_NAMES = [
   'subscriptions',
   'subscribedChannels',
-  'popular',
   'userPlaylists',
   'history',
   'settings',
   'about',
-  ...(process.env.SUPPORTS_LOCAL_API ? ['trending'] : [])
 ]
 
 const defaultPages = computed(() => {
   let includedPageNames = INCLUDED_DEFAULT_PAGE_NAMES
 
-  if (hideTrendingVideos.value || !backendFallback.value || backendPreference.value !== 'local') {
-    includedPageNames = includedPageNames.filter((pageName) => pageName !== 'trending')
-  }
-
   if (hidePlaylists.value) {
     includedPageNames = includedPageNames.filter((pageName) => pageName !== 'userPlaylists')
-  }
-
-  if (!(!hidePopularVideos.value && (backendFallback.value || backendPreference.value === 'invidious'))) {
-    includedPageNames = includedPageNames.filter((pageName) => pageName !== 'popular')
   }
 
   return router.getRoutes().filter((route) => includedPageNames.includes(route.name))
@@ -327,11 +301,11 @@ const defaultPageValues = computed(() => {
   return defaultPages.value.map((route) => route.path.slice(1))
 })
 
-/** @type {import('vue').ComputedRef<'subscriptions' | 'subscribedChannels' | 'popular' | 'userPlaylists' | 'history' | 'settings' | 'about' | 'trending'>} */
+/** @type {import('vue').ComputedRef<'subscriptions' | 'subscribedChannels' | 'userPlaylists' | 'history' | 'settings' | 'about'>} */
 const landingPage = computed(() => store.getters.getLandingPage)
 
 /**
- * @param {'subscriptions' | 'subscribedChannels' | 'popular' | 'userPlaylists' | 'history' | 'settings' | 'about' | 'trending'} value
+ * @param {'subscriptions' | 'subscribedChannels' | 'userPlaylists' | 'history' | 'settings' | 'about'} value
  */
 function updateLandingPage(value) {
   store.dispatch('updateLandingPage', value)
@@ -379,24 +353,6 @@ const thumbnailPreference = computed(() => {
 function handleThumbnailPreferenceChange(value) {
   store.dispatch('updateBlurThumbnails', value === 'blur')
   store.dispatch('updateThumbnailPreference', value)
-}
-
-/** @type {import('vue').ComputedRef<string[]>} */
-const regionNames = computed(() => store.getters.getRegionNames)
-
-/** @type {import('vue').ComputedRef<string[]>} */
-const regionValues = computed(() => store.getters.getRegionValues)
-
-const regionDataLoaded = computed(() => regionValues.value.length > 0)
-
-/** @type {import('vue').ComputedRef<string>} */
-const region = computed(() => store.getters.getRegion)
-
-/**
- * @param {string} value
- */
-function updateRegion(value) {
-  store.dispatch('updateRegion', value)
 }
 
 const EXTERNAL_LINK_HANDLING_VALUES = ['', 'openLinkAfterPrompt', 'doNothing']

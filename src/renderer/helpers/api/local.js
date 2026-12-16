@@ -1,4 +1,4 @@
-import { ClientType, Constants, Innertube, Misc, Mixins, Parser, Platform, Player, Session, UniversalCache, Utils, YT, YTNodes } from 'youtubei.js'
+import { ClientType, Constants, Innertube, Misc, Parser, Platform, Player, Session, UniversalCache, Utils, YT, YTNodes } from 'youtubei.js'
 import Autolinker from 'autolinker'
 import { parseLooseJSON } from 'bgutils-js/utils'
 
@@ -346,47 +346,6 @@ export async function untilEndOfLocalPlayList(playlist, callback, options = { ru
 
     if (playlist != null) { callback(playlist) }
   }
-}
-
-/**
- * @param {string} location
- * @param {'gaming' | 'sports' | 'podcasts'} tab
- */
-export async function getLocalTrending(location, tab) {
-  const session = await createSession({ location })
-
-  let args
-
-  switch (tab) {
-    case 'gaming':
-      // https://www.youtube.com/gaming/trending
-      args = {
-        browseId: 'UCOpNcN46UbXVtpKMrmU4Abg',
-        params: 'Egh0cmVuZGluZ7gBAJIDAPIGBAoCMgA'
-      }
-      break
-    case 'sports':
-      // https://www.youtube.com/channel/UCEgdi0XIXXZ-qJOFPf4JSKw/sportstab?ss=CMMG
-      args = {
-        browseId: 'UCEgdi0XIXXZ-qJOFPf4JSKw',
-        params: 'EglzcG9ydHN0YWK4AQCSAwDyBgQKAjIA'
-      }
-      break
-    case 'podcasts':
-      // https://www.youtube.com/podcasts/popularepisodes
-      args = {
-        browseId: 'FEpodcasts_destination',
-        params: 'qgcCCAM%3D'
-      }
-      break
-    default:
-      throw new Error('Unknown trending tab')
-  }
-
-  const response = await session.actions.execute('/browse', args)
-  const feed = new Mixins.Feed(session.actions, response)
-
-  return feed.videos.map(video => parseLocalListVideo(video)).filter(_ => _)
 }
 
 /**

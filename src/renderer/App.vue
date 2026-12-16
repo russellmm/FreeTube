@@ -166,7 +166,11 @@ const showCreatePlaylistPrompt = computed(() => store.getters.getShowCreatePlayl
 /** @type {import('vue').ComputedRef<boolean>} */
 const showProgressBar = computed(() => store.getters.getShowProgressBar)
 
-const landingPage = computed(() => '/' + store.getters.getLandingPage)
+const landingPage = computed(() => {
+  const path = '/' + store.getters.getLandingPage
+  // The landing page may name a page this version no longer has (e.g. Trending)
+  return router.getRoutes().some((route) => route.path === path) ? path : '/subscriptions'
+})
 
 /** @type {import('vue').ComputedRef<string>} */
 const defaultInvidiousInstance = computed(() => store.getters.getDefaultInvidiousInstance)
@@ -524,7 +528,6 @@ async function handleYoutubeLink(href, { doCreateNewWindow = false } = {}) {
       break
     }
 
-    case 'trending':
     case 'subscriptions':
     case 'history':
     case 'userplaylists':
@@ -605,9 +608,6 @@ watch(locale, (value) => {
 // regardless of the user's settings so we can already start start loading it now
 loadLocale('en-US')
 
-/** @type {import('vue').ComputedRef<string>} */
-const currentInvidiousInstanceUrl = computed(() => store.getters.getCurrentInvidiousInstanceUrl)
-
 /**
  * Transforms dragged in-app URLs into YouTube ones, so they they can be dragged into other applications.
  * Cancels the drag operation if the URL is FreeTube specific and cannot be transformed e.g. user playlist URLs
@@ -631,7 +631,7 @@ function handleDragStart(event) {
   const params = new URLSearchParams(query)
 
   let transformed = false
-  let transformedURL = new URL('https://www.youtube.com')
+  const transformedURL = new URL('https://www.youtube.com')
 
   switch (pathParts[0]) {
     case 'watch':
@@ -710,10 +710,6 @@ function handleDragStart(event) {
       break
     case 'about':
       transformedURL.pathname = '/about'
-      transformed = true
-      break
-    case 'popular':
-      transformedURL = new URL(`${currentInvidiousInstanceUrl.value}/feed/popular`)
       transformed = true
       break
   }

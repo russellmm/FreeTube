@@ -163,7 +163,11 @@ const expandCollapseSideBarLabel = computed(() => {
   return store.getters.getIsSideNavOpen ? t('Compact side navigation') : t('Expand side navigation')
 })
 
-const landingPage = computed(() => '/' + store.getters.getLandingPage)
+const landingPage = computed(() => {
+  const path = '/' + store.getters.getLandingPage
+  // The landing page may name a page this version no longer has (e.g. Trending)
+  return router.getRoutes().some((route) => route.path === path) ? path : '/subscriptions'
+})
 
 const headerLogoTitle = computed(() => {
   return t('Go to page', {
@@ -486,7 +490,6 @@ function goToSearch(queryText, { event }) {
         break
       }
 
-      case 'trending':
       case 'subscriptions':
       case 'history':
       case 'userplaylists':
