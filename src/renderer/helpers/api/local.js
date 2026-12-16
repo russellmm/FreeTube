@@ -11,7 +11,6 @@ import {
   escapeHTML,
   extractNumberFromString,
   getChannelPlaylistId,
-  getRelativeTimeFromDate,
 } from '../utils'
 import { parseVideoClipsParams } from './shared'
 
@@ -923,14 +922,6 @@ function extractTotalAdTimeMilliseconds(json) {
   return totalAdTimeMilliseconds
 }
 
-/**
- * @param {string} id
- */
-export async function getLocalComments(id) {
-  const innertube = await createInnertube({ generateSessionLocally: false })
-  return innertube.getComments(id)
-}
-
 // I know `type & type` is typescript syntax and not valid jsdoc but I couldn't get @extends or @augments to work
 
 /**
@@ -1098,57 +1089,6 @@ export async function getLocalChannelVideos(id) {
           throw error
         }
       }
-    } else {
-      videos = []
-    }
-
-    return {
-      name,
-      thumbnailUrl,
-      videos
-    }
-  } catch (error) {
-    console.error(error)
-    if (error instanceof Utils.ChannelError) {
-      return null
-    } else {
-      throw error
-    }
-  }
-}
-
-/**
- * @param {string} id
- */
-export async function getLocalChannelLiveStreams(id) {
-  const session = await createSession()
-
-  try {
-    const response = await session.actions.execute('/browse', {
-      browseId: id,
-      params: 'EgdzdHJlYW1z8gYECgJ6AA%3D%3D'
-      // protobuf for the live tab (this is the one that YouTube uses,
-      // it has some empty fields in the protobuf but it doesn't work if you remove them)
-    })
-
-    let liveStreamsTab = new YT.Channel(session.actions, response)
-    const { id: channelId = id, name, thumbnailUrl } = parseLocalChannelHeader(liveStreamsTab, true)
-
-    let videos
-
-    // if the channel doesn't have a live tab, YouTube returns the home tab instead
-    // so we need to check that we got the right tab
-    if (liveStreamsTab.current_tab?.endpoint.metadata.url?.endsWith('/streams')) {
-      // work around YouTube bug where it will return a bunch of responses with only continuations in them
-      // e.g. https://www.youtube.com/@TWLIVES/streams
-
-      let tempVideos = liveStreamsTab.videos
-      while (tempVideos.length === 0 && liveStreamsTab.has_continuation) {
-        liveStreamsTab = await liveStreamsTab.getContinuation()
-        tempVideos = liveStreamsTab.videos
-      }
-
-      videos = parseLocalChannelVideos(tempVideos, channelId, name)
     } else {
       videos = []
     }
@@ -2331,47 +2271,6 @@ function parseListItem(item, channelId, channelName) {
   }
 }
 
-/**
- * @param {YTNodes.CompactVideo | YTNodes.CompactMovie | YTNodes.LockupView} video
- */
-export function parseLocalWatchNextVideo(video) {
-  if (video.is(YTNodes.CompactMovie)) {
-    return {
-      type: 'video',
-      videoId: video.id,
-      title: video.title.text?.trim(),
-      author: video.author.name,
-      authorId: video.author.id,
-      collaborators: parseLocalCollaborators(video.author.collaborators),
-      lengthSeconds: video.duration.seconds
-    }
-  } else if (video.is(YTNodes.LockupView)) {
-    return parseLockupView(video)
-  } else {
-    let publishedText
-
-    if (video.published != null && !video.published.isEmpty()) {
-      publishedText = video.published.text
-    }
-
-    const published = calculatePublishedDate(publishedText, video.is_live, video.is_premiere)
-
-    return {
-      type: 'video',
-      videoId: video.video_id,
-      title: video.title.text?.trim(),
-      author: video.author.name,
-      authorId: video.author.id,
-      collaborators: parseLocalCollaborators(video.author.collaborators),
-      viewCount: video.view_count == null ? null : extractNumberFromString(video.view_count.text),
-      published,
-      lengthSeconds: isNaN(video.duration.seconds) ? '' : video.duration.seconds,
-      liveNow: video.is_live,
-      isUpcoming: video.is_premiere
-    }
-  }
-}
-
 function convertSearchFilters(filters) {
   const convertedFilters = {}
 
@@ -2567,51 +2466,6 @@ export function mapLocalLegacyFormat(format) {
  * @property {number | null} numReplies
  */
 /**
- * @param {import('youtubei.js').YTNodes.CommentView} comment
- * @param {import('youtubei.js').YTNodes.CommentThread | undefined} commentThread
- * @return {LocalComment}
- */
-export function parseLocalComment(comment, commentThread = undefined) {
-  const replyToken = commentThread ?? null
-  let hasOwnerReplied = false
-  let hasReplyToken = false
-  let numReplies = 0
-
-  if (commentThread?.has_replies) {
-    hasOwnerReplied = !!commentThread.comment_replies_data?.has_channel_owner_replied
-    hasReplyToken = true
-    numReplies = parseLocalSubscriberCount(commentThread.comment_replies_data?.view_replies?.text || '0')
-    if (Number.isNaN(numReplies)) {
-      // There are replies, but we don't know how many, YouTube only shows "View replies"
-      numReplies = null
-    }
-  }
-
-  const commentTextRuns = comment.voice_reply_container?.transcript_text?.runs ?? comment.content?.runs ?? []
-
-  return {
-    id: comment.comment_id,
-    dataType: 'local',
-    author: comment.author?.name ?? '',
-    authorId: comment.author?.id ?? '',
-    authorThumb: comment.author?.best_thumbnail?.url ?? '',
-    isPinned: comment.is_pinned,
-    isOwner: !!comment.author_is_channel_owner,
-    isMember: !!comment.is_member,
-    text: Autolinker.link(parseLocalTextRuns(commentTextRuns, 16, { looseChannelNameDetection: true })),
-    isHearted: !!comment.is_hearted,
-    hasOwnerReplied,
-    hasReplyToken,
-    replyToken,
-    replyLevel: comment.reply_level ?? 0,
-    memberIconUrl: comment.member_badge?.url ?? '',
-    time: getRelativeTimeFromDate(calculatePublishedDate((comment.published_time ?? '').replace('(edited)', '').trim()) ?? 0, false),
-    likes: parseLocalSubscriberCount(comment.like_count?.trim() || '0'),
-    numReplies
-  }
-}
-
-/**
  * @param {string} text
  */
 export function parseLocalSubscriberCount(text) {
@@ -2788,16 +2642,6 @@ export async function getLocalCommunityPost(postId, channelId) {
 
   const postPage = await innertube.getPost(postId, channelId)
   return parseLocalCommunityPost(postPage.posts[0])
-}
-
-/**
- * @param {string} postId
- * @param {string} channelId
- */
-export async function getLocalCommunityPostComments(postId, channelId) {
-  const innertube = await createInnertube({ generateSessionLocally: false })
-
-  return await innertube.getPostComments(postId, channelId)
 }
 
 export async function getLocalClip(clipId) {

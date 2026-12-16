@@ -1,7 +1,6 @@
 import store from '../../store/index'
-import { calculatePublishedDate, getRelativeTimeFromDate } from '../utils'
+import { calculatePublishedDate } from '../utils'
 import { isNullOrEmpty } from '../strings'
-import autolinker from 'autolinker'
 import { FormatUtils, Misc, Player } from 'youtubei.js'
 import { parseVideoClipsParams } from './shared'
 
@@ -464,82 +463,6 @@ export async function invidiousGetVideoInformation(videoId) {
 }
 
 /**
- * The complete Triforce, or one or more components of the Triforce.
- * @typedef {object} InvidiousComment
- * @property {string} id
- * @property {'invidious'} dataType
- * @property {string} author
- * @property {string} authorId
- * @property {string} authorThumb
- * @property {number} likes
- * @property {string} text
- * @property {string} time
- * @property {boolean} isHearted
- * @property {boolean} isMember
- * @property {boolean} isOwner
- * @property {boolean} isPinned
- * @property {false} hasOwnerReplied
- * @property {boolean} hasReplyToken
- * @property {string} replyToken
- * @property {0} replyLevel
- * @property {string} memberIconUrl
- * @property {number} numReplies
- */
-/**
- * See: https://docs.invidious.io/api/#get-apiv1commentsid
- * @typedef {{
- *   commentCount: number,
- *   videoId: string,
- *   continuation: string?,
- *   comments: {
- *     authorId: string,
- *     author: string,
- *     authorThumbnail: string,
- *     authorIsChannelOwner: boolean,
- *     isSponsor: boolean,
- *     sponsorIconUrl?: string,
- *     likeCount: number,
- *     creatorHeart?: object,
- *     isPinned: boolean,
- *     commentId: string,
- *     contentHtml: string,
- *     published: number,
- *     replies?: {replyCount: number, continuation: string}
- *   }[]
- * }} InvidiousCommentResponse
- */
-export async function invidiousGetComments({ id, nextPageToken = '', sortNewest = true }) {
-  const payload = {
-    resource: 'comments',
-    id: id,
-    params: {
-      continuation: nextPageToken ?? '',
-      sort_by: sortNewest ? 'new' : 'top'
-    }
-  }
-
-  /** @type {InvidiousCommentResponse} */
-  const response = await invidiousAPICall(payload)
-
-  const commentData = parseInvidiousCommentData(response)
-
-  return { response, commentData }
-}
-
-export async function invidiousGetCommentReplies({ id, replyToken }) {
-  const payload = {
-    resource: 'comments',
-    id: id,
-    params: {
-      continuation: replyToken
-    }
-  }
-
-  const response = await invidiousAPICall(payload)
-  return { commentData: parseInvidiousCommentData(response), continuation: response.continuation ?? null }
-}
-
-/**
  * @param {string} query
  * @returns {Promise<{ query: string, suggestions: string[]}>}
  */
@@ -638,35 +561,6 @@ export function invidiousImageUrlToInvidious(url, currentInstance = null) {
   return url?.replaceAll('/ggpht/', `${currentInstance}/ggpht/`) ?? ''
 }
 
-/**
- * @param {InvidiousCommentResponse} response
- * @returns {InvidiousComment[]}
- */
-function parseInvidiousCommentData(response) {
-  return response.comments.map((comment) => {
-    return {
-      id: comment.commentId,
-      dataType: 'invidious',
-      authorId: comment.authorId,
-      authorThumb: youtubeImageUrlToInvidious(comment.authorThumbnail),
-      author: comment.author,
-      likes: comment.likeCount,
-      text: autolinker.link(invidiousImageUrlToInvidious(comment.contentHtml, getCurrentInstanceUrl())),
-      isOwner: comment.authorIsChannelOwner,
-      isPinned: comment.isPinned,
-      numReplies: comment.replies?.replyCount ?? 0,
-      hasOwnerReplied: false,
-      hasReplyToken: !!comment.replies?.continuation,
-      replyToken: comment.replies?.continuation ?? '',
-      replyLevel: 0,
-      isHearted: comment.creatorHeart !== undefined,
-      isMember: comment.isSponsor,
-      memberIconUrl: youtubeImageUrlToInvidious(comment.sponsorIconUrl),
-      time: getRelativeTimeFromDate(comment.published * 1000, false)
-    }
-  })
-}
-
 export async function invidiousGetCommunityPosts(channelId, continuation = null) {
   const payload = {
     resource: 'channels',
@@ -705,37 +599,6 @@ export async function getInvidiousCommunityPost(postId, authorId = null) {
   post.commentCount = null
 
   return post
-}
-
-export async function getInvidiousCommunityPostComments({ postId, authorId }) {
-  const payload = {
-    resource: 'post',
-    id: postId,
-    subResource: 'comments',
-    params: {
-      ucid: authorId
-    }
-  }
-
-  const response = await invidiousAPICall(payload)
-  const commentData = parseInvidiousCommentData(response)
-
-  return { response, commentData }
-}
-
-export async function getInvidiousCommunityPostCommentReplies({ postId, replyToken, authorId }) {
-  const payload = {
-    resource: 'post',
-    id: postId,
-    subResource: 'comments',
-    params: {
-      ucid: authorId,
-      continuation: replyToken
-    }
-  }
-
-  const response = await invidiousAPICall(payload)
-  return { commentData: parseInvidiousCommentData(response), continuation: response.continuation ?? null }
 }
 
 function parseInvidiousCommunityData(data) {

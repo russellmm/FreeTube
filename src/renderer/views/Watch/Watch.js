@@ -1,26 +1,18 @@
-import { defineComponent, shallowRef } from 'vue'
+import { defineComponent } from 'vue'
 import { isNavigationFailure, NavigationFailureType } from 'vue-router'
 import { mapActions, mapMutations } from 'vuex'
 import shaka from 'shaka-player'
-import { Utils, YTNodes } from 'youtubei.js'
 import FtLoader from '../../components/FtLoader/FtLoader.vue'
 import FtShakaVideoPlayer from '../../components/FtShakaVideoPlayer/FtShakaVideoPlayer.vue'
 import WatchVideoInfo from '../../components/WatchVideoInfo/WatchVideoInfo.vue'
-import WatchVideoChapters from '../../components/WatchVideoChapters/WatchVideoChapters.vue'
 import WatchVideoDescription from '../../components/WatchVideoDescription/WatchVideoDescription.vue'
-import CommentSection from '../../components/CommentSection/CommentSection.vue'
-import WatchVideoLiveChat from '../../components/WatchVideoLiveChat/WatchVideoLiveChat.vue'
-import WatchVideoPlaylist from '../../components/WatchVideoPlaylist/WatchVideoPlaylist.vue'
-import WatchVideoRecommendations from '../../components/WatchVideoRecommendations/WatchVideoRecommendations.vue'
 import FtAgeRestricted from '../../components/FtAgeRestricted/FtAgeRestricted.vue'
 import YoutubeFallbackPlayer from '../../components/YoutubeFallbackPlayer/YoutubeFallbackPlayer.vue'
 import { calculateColorLuminance } from '../../helpers/colors'
 import {
-  buildChaptersVttFile,
   buildVTTFileLocally,
   copyToClipboard,
   extractNumberFromString,
-  formatDurationAsTimestamp,
   formatNumber,
   formatSubscriberCount,
   throttle,
@@ -31,8 +23,7 @@ import {
   getLocalVideoInfo,
   mapLocalLegacyFormat,
   parseLocalSubscriberCount,
-  parseLocalTextRuns,
-  parseLocalWatchNextVideo
+  parseLocalTextRuns
 } from '../../helpers/api/local'
 import {
   convertInvidiousToLocalFormat,
@@ -74,19 +65,12 @@ export default defineComponent({
     'ft-shaka-video-player': FtShakaVideoPlayer,
     'youtube-fallback-player': YoutubeFallbackPlayer,
     'watch-video-info': WatchVideoInfo,
-    'watch-video-chapters': WatchVideoChapters,
     'watch-video-description': WatchVideoDescription,
-    CommentSection,
-    'watch-video-live-chat': WatchVideoLiveChat,
-    'watch-video-playlist': WatchVideoPlaylist,
-    'watch-video-recommendations': WatchVideoRecommendations,
     'ft-age-restricted': FtAgeRestricted
   },
   beforeRouteLeave: async function (to, from, next) {
     this.handleRouteChange()
     window.removeEventListener('beforeunload', this.handleWatchProgressAutoSave)
-    document.removeEventListener('keydown', this.resetAutoplayInterruptionTimeout)
-    document.removeEventListener('click', this.resetAutoplayInterruptionTimeout)
 
     if (this.$refs.player) {
       await this.destroyPlayer()
@@ -97,9 +81,7 @@ export default defineComponent({
   setup: function () {
     const { t, locale } = useI18n()
 
-    const liveChat = shallowRef(null)
-
-    return { t, currentLocale: locale, liveChat }
+    return { t, currentLocale: locale }
   },
   data: function () {
     return {
@@ -130,10 +112,6 @@ export default defineComponent({
       videoLikeCount: 0,
       videoDislikeCount: 0,
       videoLengthSeconds: 0,
-      videoChapters: [],
-      videoCurrentChapterIndex: 0,
-      /** @type {'chapters' | 'keyMoments'} */
-      videoChaptersKind: 'chapters',
       channelName: '',
       channelThumbnail: '',
       channelId: '',
@@ -153,10 +131,6 @@ export default defineComponent({
       hlsAudioMetadata: [],
       /** @type {'EQUIRECTANGULAR' | 'EQUIRECTANGULAR_THREED_TOP_BOTTOM' | 'MESH'| null} */
       vrProjection: null,
-      autoplayNextRecommendedVideo: false,
-      autoplayNextPlaylistVideo: false,
-      recommendedVideos: [],
-      watchingPlaylist: false,
       playlistId: '',
       playlistType: '',
       playlistItemId: null,
@@ -167,8 +141,6 @@ export default defineComponent({
       oneTimeTimestamp: null,
       playNextTimeout: null,
       playNextCountDownIntervalId: null,
-      blockVideoAutoplay: false,
-      autoplayInterruptionTimeout: null,
       playabilityStatus: '',
       totalAdTimeSeconds: 0,
       adEndTimeUnixMs: 0,
@@ -228,38 +200,14 @@ export default defineComponent({
     proxyVideos: function () {
       return this.$store.getters.getProxyVideos
     },
-    defaultAutoplayInterruptionIntervalHours: function () {
-      return this.$store.getters.getDefaultAutoplayInterruptionIntervalHours
-    },
-    defaultInterval: function () {
-      return this.$store.getters.getDefaultInterval
-    },
     defaultViewingMode: function () {
       return this.$store.getters.getDefaultViewingMode
     },
     defaultVideoFormat: function () {
       return this.$store.getters.getDefaultVideoFormat
     },
-    autoplayEnabled: function () {
-      return this.watchingPlaylist ? this.autoplayNextPlaylistVideo : this.autoplayNextRecommendedVideo
-    },
     thumbnailPreference: function () {
       return this.$store.getters.getThumbnailPreference
-    },
-    autoplayNextRecommendedVideoByDefault: function () {
-      return this.$store.getters.getPlayNextVideo
-    },
-    autoplayNextPlaylistVideoByDefault: function () {
-      return this.$store.getters.getAutoplayPlaylists
-    },
-    hideRecommendedVideos: function () {
-      return this.$store.getters.getHideRecommendedVideos
-    },
-    hideLiveChat: function () {
-      return this.$store.getters.getHideLiveChat
-    },
-    hideComments: function () {
-      return this.$store.getters.getHideComments
     },
     hideVideoDescription: function () {
       return this.$store.getters.getHideVideoDescription
@@ -274,20 +222,8 @@ export default defineComponent({
       return this.$store.getters.getHideVideoLikesAndDislikes
     },
     theatrePossible: function () {
-      return !this.hideRecommendedVideos || (!this.hideLiveChat && this.isLive) || this.watchingPlaylist
-    },
-    autoplayPossible: function () {
-      return (!this.watchingPlaylist && !this.hideRecommendedVideos && !!this.nextRecommendedVideo) ||
-      (this.watchingPlaylist && !this.$refs.watchVideoPlaylist?.shouldStopDueToPlaylistEnd)
-    },
-    hideChapters: function () {
-      return this.$store.getters.getHideChapters
-    },
-    channelsHiddenIdSet() {
-      return this.$store.getters.getChannelsHiddenIdSet
-    },
-    forbiddenTitles() {
-      return JSON.parse(this.$store.getters.getForbiddenTitles.toLowerCase())
+      // There is no side column any more (no recommendations, playlist queue or live chat)
+      return false
     },
     isUserPlaylistRequested: function () {
       return this.$route.query.playlistType === 'user'
@@ -300,11 +236,6 @@ export default defineComponent({
       if (!this.isUserPlaylistRequested) { return null }
 
       return this.$store.getters.getPlaylist(this.playlistId)
-    },
-    nextRecommendedVideo: function () {
-      return this.recommendedVideos.find((video) =>
-        !this.isHiddenVideo(this.forbiddenTitles, this.channelsHiddenIdSet, video)
-      )
     },
     startTimeSeconds: function () {
       if (this.isLoading || this.isLive) {
@@ -335,16 +266,6 @@ export default defineComponent({
       // `this.$refs.player?.hasLoaded` cannot be used in computed property
       return !this.isLoading
     },
-
-    chaptersSrc() {
-      if (this.videoChapters.length > 0) {
-        const vttText = buildChaptersVttFile(this.videoChapters)
-
-        return `data:text/vtt,${encodeURIComponent(vttText)}`
-      } else {
-        return ''
-      }
-    }
   },
   watch: {
     async $route() {
@@ -357,9 +278,6 @@ export default defineComponent({
   created: function () {
     this.videoId = this.$route.params.id
     this.activeFormat = this.defaultVideoFormat
-    // So that the value for this session remains unchanged even if setting changed
-    this.autoplayNextRecommendedVideo = this.autoplayNextRecommendedVideoByDefault
-    this.autoplayNextPlaylistVideo = this.autoplayNextPlaylistVideoByDefault
 
     this.checkIfTimestamp()
     this.currentPlaybackRate = this.$store.getters.getDefaultPlayback
@@ -409,7 +327,6 @@ export default defineComponent({
       this.isLoading = true
       this.isFamilyFriendly = false
       this.isLive = false
-      this.liveChat = null
       this.isLiveContent = false
       this.isUpcoming = false
       this.isPostLiveDvr = false
@@ -426,9 +343,6 @@ export default defineComponent({
       this.videoLikeCount = 0
       this.videoDislikeCount = 0
       this.videoLengthSeconds = 0
-      this.videoChapters = []
-      this.videoCurrentChapterIndex = 0
-      this.videoChaptersKind = 'chapters'
       this.channelName = ''
       this.channelThumbnail = ''
       this.channelId = ''
@@ -442,7 +356,6 @@ export default defineComponent({
       this.legacyFormats = []
       this.captions = []
       this.vrProjection = null
-      this.recommendedVideos = []
       this.playabilityStatus = ''
       this.adEndTimeUnixMs = 0
       this.errorMessage = null
@@ -473,13 +386,7 @@ export default defineComponent({
         this.getVideoInformationLocal()
       }
 
-      document.removeEventListener('keydown', this.resetAutoplayInterruptionTimeout)
-      document.removeEventListener('click', this.resetAutoplayInterruptionTimeout)
-      document.addEventListener('keydown', this.resetAutoplayInterruptionTimeout)
-      document.addEventListener('click', this.resetAutoplayInterruptionTimeout)
-
       window.addEventListener('beforeunload', this.handleWatchProgressAutoSave)
-      this.resetAutoplayInterruptionTimeout()
     },
 
     setViewingModeOnFirstLoad: function () {
@@ -556,15 +463,6 @@ export default defineComponent({
         this.adEndTimeUnixMs = adEndTimeUnixMs
 
         this.isFamilyFriendly = result.basic_info.is_family_safe
-
-        this.recommendedVideos = result.watch_next_feed
-          ?.filter((item) => {
-            return item.type === 'CompactVideo' || item.type === 'CompactMovie' ||
-              (item.type === 'LockupView' && (item.content_type === 'VIDEO' || item.content_type === 'STATION' || item.content_type === 'MOVIE'))
-          })
-          .map(parseLocalWatchNextVideo).filter(_ => _)
-          // place watched recommended videos last
-          .sort(this.sortWatchedVideosLast) ?? []
 
         if (this.showFamilyFriendlyOnly && !this.isFamilyFriendly) {
           this.isLoading = false
@@ -653,60 +551,6 @@ export default defineComponent({
           this.channelSubscriptionCountText = ''
         }
 
-        let chapters = []
-        let chaptersKind = 'chapters'
-        if (!this.hideChapters) {
-          const rawChapters = result.player_overlays?.decorated_player_bar?.player_bar?.markers_map
-            ?.find(marker => marker.marker_key === 'DESCRIPTION_CHAPTERS')?.value.chapters
-
-          if (rawChapters) {
-            for (const chapter of rawChapters) {
-              const start = chapter.time_range_start_millis / 1000
-
-              chapters.push({
-                title: chapter.title.text,
-                timestamp: formatDurationAsTimestamp(start),
-                startSeconds: start,
-                endSeconds: 0,
-                thumbnail: chapter.thumbnail[0]
-              })
-            }
-          } else {
-            /** @type {import('youtubei.js').YTNodes.MacroMarkersList | null | undefined} */
-            const macroMarkersList = result.page[1]?.engagement_panels
-              ?.find(pannel => pannel.panel_identifier === 'engagement-panel-macro-markers-auto-chapters')?.content
-
-            if (macroMarkersList) {
-              for (const item of macroMarkersList.contents) {
-                if (item instanceof YTNodes.MacroMarkersListItem) {
-                  chapters.push({
-                    title: item.title.text,
-                    timestamp: item.time_description.text,
-                    startSeconds: Utils.timeToSeconds(item.time_description.text),
-                    endSeconds: 0,
-                    thumbnail: item.thumbnail[0]
-                  })
-                }
-              }
-              chaptersKind = 'keyMoments'
-            } else {
-              chapters = this.extractChaptersFromDescription(result.basic_info.short_description ?? result.secondary_info?.description?.text)
-            }
-          }
-
-          if (chapters.length > 0) {
-            this.addChaptersEndSeconds(chapters, result.basic_info.duration)
-
-            // prevent vue from adding reactivity which isn't needed
-            // as the chapter objects are read-only after this anyway
-            // the chapters are checked for every timeupdate event that the player emits
-            // this should lessen the performance and memory impact of the chapters
-            chapters.forEach(Object.freeze)
-          }
-        }
-
-        this.videoChapters = chapters
-        this.videoChaptersKind = chaptersKind
         this.hlsAudioMetadata = []
 
         const isDrmProtected = result.streaming_data?.adaptive_formats.some(format => format.drm_families || format.drm_track_type)
@@ -750,12 +594,6 @@ export default defineComponent({
           }
 
           throw new Error(errorText)
-        }
-
-        if (!this.hideLiveChat && (this.isLive || this.isUpcoming) && result.livechat) {
-          this.liveChat = result.getLiveChat()
-        } else {
-          this.liveChat = null
         }
 
         if ((this.isLive || this.isPostLiveDvr) && !this.isUpcoming) {
@@ -1026,19 +864,6 @@ export default defineComponent({
 
           this.videoPublished = result.published * 1000
           this.videoDescriptionHtml = result.descriptionHtml
-          const recommendedVideos = result.recommendedVideos
-
-          // The recommended videos currently use yyyy-mm-ddThh:mm:ss for the published timestamp
-          // whereas the rest of the API uses unix timestamps, correct that here
-          recommendedVideos.forEach((video) => {
-            if (typeof video.published === 'string') {
-              video.published = Date.parse(video.published)
-            }
-          })
-
-          // place watched recommended videos last
-          this.recommendedVideos = recommendedVideos.sort(this.sortWatchedVideosLast)
-
           this.isLive = result.liveNow
           this.isFamilyFriendly = result.isFamilyFriendly
           this.isPostLiveDvr = !!result.isPostLiveDvr
@@ -1073,22 +898,6 @@ export default defineComponent({
               break
           }
 
-          let chapters = []
-          if (!this.hideChapters) {
-            chapters = this.extractChaptersFromDescription(result.description)
-
-            if (chapters.length > 0) {
-              this.addChaptersEndSeconds(chapters, result.lengthSeconds)
-
-              // prevent vue from adding reactivity which isn't needed
-              // as the chapter objects are read-only after this anyway
-              // the chapters are checked for every timeupdate event that the player emits
-              // this should lessen the performance and memory impact of the chapters
-              chapters.forEach(Object.freeze)
-            }
-          }
-          this.videoChapters = chapters
-          this.videoChaptersKind = 'chapters'
           this.hlsAudioMetadata = []
 
           if (this.isLive || this.isPostLiveDvr) {
@@ -1191,77 +1000,6 @@ export default defineComponent({
         : UNAVAILABLE_VIDEO_THUMBNAILS.dark
     },
 
-    /**
-     * @param {string?} description
-     */
-    extractChaptersFromDescription: function (description) {
-      if (description == null) { return [] }
-
-      /** @type {{title: string, timestamp: string, startSeconds: number, endSeconds: number}[]} */
-      const chapters = []
-
-      // HH:MM:SS Text
-      // MM:SS Text
-      // HH:MM:SS - Text // separator is one of '-', '–', '•', '—'
-      // MM:SS - Text
-      // HH:MM:SS - HH:MM:SS - Text // end timestamp is ignored, separator is one of '-', '–', '—'
-      // HH:MM - HH:MM - Text // end timestamp is ignored
-      const chapterMatches = description.matchAll(/^(?<timestamp>((?<hours>\d+):)?(?<minutes>\d+):(?<seconds>\d+))(\s*[–—-]\s*(?:\d+:){1,2}\d+)?\s+([–—•-]\s*)?(?<title>.+)$/gm)
-
-      for (const { groups } of chapterMatches) {
-        let start = 60 * Number(groups.minutes) + Number(groups.seconds)
-
-        if (groups.hours) {
-          start += 3600 * Number(groups.hours)
-        }
-
-        // replace previous chapter with current one if they have an identical start time
-        if (chapters.length > 0 && chapters[chapters.length - 1].startSeconds === start) {
-          chapters.pop()
-        }
-
-        chapters.push({
-          title: groups.title.trim(),
-          timestamp: groups.timestamp,
-          startSeconds: start,
-          endSeconds: 0
-        })
-      }
-
-      return chapters
-    },
-
-    addChaptersEndSeconds: function (chapters, videoLengthSeconds) {
-      for (let i = 0; i < chapters.length - 1; i++) {
-        chapters[i].endSeconds = chapters[i + 1].startSeconds
-      }
-      chapters.at(-1).endSeconds = videoLengthSeconds
-    },
-
-    /**
-     * @param {number} currentSeconds
-     */
-    updateCurrentChapter: function (currentSeconds) {
-      const chapters = this.videoChapters
-
-      if (this.hideChapters || chapters.length === 0) {
-        return
-      }
-
-      const currentChapterStart = chapters[this.videoCurrentChapterIndex].startSeconds
-
-      if (currentSeconds !== currentChapterStart) {
-        let i = currentSeconds < currentChapterStart ? 0 : this.videoCurrentChapterIndex
-
-        for (; i < chapters.length; i++) {
-          if (currentSeconds < chapters[i].endSeconds) {
-            this.videoCurrentChapterIndex = i
-            break
-          }
-        }
-      }
-    },
-
     addToHistory: function (watchProgress) {
       const videoData = {
         videoId: this.videoId,
@@ -1320,27 +1058,6 @@ export default defineComponent({
       })
     },
 
-    /**
-     * @param {{ videoId: string }} a
-     * @param {{ videoId: string }} b
-     */
-    sortWatchedVideosLast: function (a, b) {
-      const aWasWatched = this.isRecommendedVideoWatched(a.videoId)
-      const bWasWatched = this.isRecommendedVideoWatched(b.videoId)
-
-      if (aWasWatched && !bWasWatched) {
-        return 1
-      } else if (!aWasWatched && bWasWatched) {
-        return -1
-      } else {
-        return 0
-      }
-    },
-
-    isRecommendedVideoWatched: function (videoId) {
-      return Object.hasOwn(this.$store.getters.getHistoryCacheById, videoId)
-    },
-
     handleVideoLoaded: function () {
       // Only used one time = remove after use
       this.oneTimeTimestamp = null
@@ -1370,7 +1087,6 @@ export default defineComponent({
 
     checkIfPlaylist: function () {
       if (this.$route.query == null) {
-        this.watchingPlaylist = false
         return
       }
 
@@ -1380,7 +1096,6 @@ export default defineComponent({
       if (this.playlistId == null || this.playlistId.length === 0) {
         this.playlistType = ''
         this.playlistItemId = null
-        this.watchingPlaylist = false
         return
       }
 
@@ -1392,13 +1107,11 @@ export default defineComponent({
           this.playlistId = ''
           this.playlistType = ''
           this.playlistItemId = null
-          this.watchingPlaylist = false
           return
         }
 
         // If playlist ID matches a user playlist, it must be user playlist
         this.playlistType = 'user'
-        this.watchingPlaylist = true
         return
       }
 
@@ -1408,7 +1121,6 @@ export default defineComponent({
       if (this.playlistType !== 'user') {
         // Remote playlist
         this.playlistItemId = null
-        this.watchingPlaylist = true
         return
       }
 
@@ -1420,7 +1132,6 @@ export default defineComponent({
         this.playlistType = ''
         this.playlistItemId = null
       }
-      this.watchingPlaylist = this.selectedUserPlaylist != null
     },
 
     checkIfTimestamp: function () {
@@ -1490,97 +1201,9 @@ export default defineComponent({
 
     handleVideoEnded: function () {
       this.handleWatchProgressAutoSaveWhenProgressEnabled()
-      if (!this.autoplayEnabled) {
-        return
-      }
-
-      if (this.blockVideoAutoplay) {
-        showToast(this.t('Autoplay Interruption Timer',
-          this.defaultAutoplayInterruptionIntervalHours,
-          {
-            autoplayInterruptionIntervalHours: this.defaultAutoplayInterruptionIntervalHours
-          }),
-        3_600_000
-        )
-        this.resetAutoplayInterruptionTimeout()
-        return
-      }
-
-      if (this.watchingPlaylist && this.$refs.watchVideoPlaylist?.shouldStopDueToPlaylistEnd) {
-        // Let `watchVideoPlaylist` handle end of playlist, no countdown needed
-        this.$refs.watchVideoPlaylist.playNextVideo()
-        return
-      }
-
-      let nextVideoId = null
-      if (!this.watchingPlaylist) {
-        nextVideoId = this.nextRecommendedVideo?.videoId
-        if (!nextVideoId) {
-          return
-        }
-      }
-
-      const nextVideoInterval = this.defaultInterval
-      this.playNextTimeout = setTimeout(() => {
-        const player = this.$refs.player
-
-        if (player?.isPaused()) {
-          if (this.watchingPlaylist) {
-            this.$refs.watchVideoPlaylist.playNextVideo()
-          } else {
-            this.$router.push({
-              path: `/watch/${nextVideoId}`
-            })
-            showToast(this.t('Playing Next Video'))
-          }
-        }
-        this.playNextTimeout = null
-      }, nextVideoInterval * 1000)
-
-      if (nextVideoInterval > 0) {
-        // No countdown for 0s interval
-        showToast(
-          ({ remainingMs }) => {
-            const countDownTimeLeftInSecond = remainingMs / 1000
-            return this.t('Playing Next Video Interval', { nextVideoInterval: countDownTimeLeftInSecond }, countDownTimeLeftInSecond)
-          },
-          // So that we don't see last countdown text like 0/N
-          nextVideoInterval * 1000,
-          this.abortAutoplayCountdown,
-        )
-      }
-    },
-
-    // Skip to the next video if in a playlist
-    // else next recommended video if autoplay enabled
-    handleSkipToNext: function () {
-      if (this.watchingPlaylist) {
-        this.$refs.watchVideoPlaylist?.playNextVideo()
-      } else if (!this.hideRecommendedVideos && this.nextRecommendedVideo) {
-        this.$router.push({
-          path: `/watch/${this.nextRecommendedVideo.videoId}`
-        })
-        showToast(this.t('Playing Next Video'))
-      }
-    },
-
-    // Skip to the previous video in a playlist
-    handleSkipToPrev: function () {
-      this.$refs.watchVideoPlaylist?.playPreviousVideo()
-    },
-
-    abortAutoplayCountdown: function (hideToast = false) {
-      clearTimeout(this.playNextTimeout)
-      clearInterval(this.playNextCountDownIntervalId)
-      this.playNextTimeout = null
-
-      if (!hideToast) {
-        showToast(this.t('Canceled next video autoplay'))
-      }
     },
 
     handleRouteChange: function () {
-      this.abortAutoplayCountdown(true)
       this.handleWatchProgressAutoSave()
     },
 
@@ -1775,7 +1398,7 @@ export default defineComponent({
           colorPrimaries: format.color_info?.primaries
         })),
         captions: this.captions,
-        chapters: this.videoChapters,
+        chapters: [],
         storyboards
       }
 
@@ -1979,32 +1602,11 @@ export default defineComponent({
     },
 
     getPlaylistState: function () {
-      return this.$refs.watchVideoPlaylist?.getState() ??
-        { index: -1, reverse: false, shuffle: false, loop: false }
+      return { index: -1, reverse: false, shuffle: false, loop: false }
     },
 
     updateTitle: function () {
       this.setAppTitle(this.videoTitle)
-    },
-
-    isHiddenVideo: function (forbiddenTitles, channelsHiddenIdSet, video) {
-      return channelsHiddenIdSet.has(video.authorId) ||
-      (video.collaborators?.length > 0 && channelsHiddenIdSet.has(video.collaborators[0].id)) ||
-        channelsHiddenIdSet.has(video.author) ||
-        forbiddenTitles.some((text) => video.title?.toLowerCase().includes(text)) ||
-        forbiddenTitles.some((text) => video.author?.toLowerCase().includes(text))
-    },
-
-    toggleAutoplay: function() {
-      if (this.autoplayEnabled && this.playNextTimeout) {
-        this.abortAutoplayCountdown()
-      }
-
-      if (this.watchingPlaylist) {
-        this.autoplayNextPlaylistVideo = !this.autoplayEnabled
-      } else {
-        this.autoplayNextRecommendedVideo = !this.autoplayEnabled
-      }
     },
 
     updateLocalPlaylistLastPlayedAtSometimes() {
@@ -2012,12 +1614,6 @@ export default defineComponent({
 
       const playlist = this.selectedUserPlaylist
       this.updatePlaylistLastPlayedAt({ _id: playlist._id })
-    },
-
-    resetAutoplayInterruptionTimeout() {
-      clearTimeout(this.autoplayInterruptionTimeout)
-      this.autoplayInterruptionTimeout = setTimeout(() => { this.blockVideoAutoplay = true }, this.defaultAutoplayInterruptionIntervalHours * 3_600_000)
-      this.blockVideoAutoplay = false
     },
 
     updatePlaybackRate(newRate) {

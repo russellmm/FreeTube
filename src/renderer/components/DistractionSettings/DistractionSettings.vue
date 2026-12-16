@@ -54,12 +54,6 @@
           :default-value="showDistractionFreeTitles"
           @change="updateShowDistractionFreeTitles"
         />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Comments')"
-          :compact="true"
-          :default-value="hideComments"
-          @change="updateHideComments"
-        />
       </div>
     </div>
     <br class="hide-on-mobile">
@@ -211,42 +205,10 @@
           @change="updateHideVideoLikesAndDislikes"
         />
         <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Chapters')"
-          :compact="true"
-          :default-value="hideChapters"
-          @change="updateHideChapters"
-        />
-        <FtToggleSwitch
           :label="t('Settings.Distraction Free Settings.Hide Video Description')"
           :compact="true"
           :default-value="hideVideoDescription"
           @change="updateHideVideoDescription"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Comment Likes')"
-          :compact="true"
-          :default-value="hideCommentLikes"
-          @change="updateHideCommentLikes"
-        />
-      </div>
-      <div class="switchColumn">
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Live Chat')"
-          :compact="true"
-          :default-value="hideLiveChat"
-          @change="updateHideLiveChat"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Recommended Videos')"
-          :compact="true"
-          :default-value="hideRecommendedVideos"
-          @change="handleHideRecommendedVideos"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Distraction Free Settings.Hide Profile Pictures in Comments')"
-          :compact="true"
-          :default-value="hideCommentPhotos"
-          @change="updateHideCommentPhotos"
         />
       </div>
     </div>
@@ -313,30 +275,6 @@ function updateHideChannelSubscriptions(value) {
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const hideCommentLikes = computed(() => store.getters.getHideCommentLikes)
-
-/**
- * @param {boolean} value
- */
-function updateHideCommentLikes(value) {
-  store.dispatch('updateHideCommentLikes', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideRecommendedVideos = computed(() => store.getters.getHideRecommendedVideos)
-
-/**
- * @param {boolean} value
- */
-function handleHideRecommendedVideos(value) {
-  if (value) {
-    store.dispatch('updatePlayNextVideo', false)
-  }
-
-  store.dispatch('updateHideRecommendedVideos', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
 const hidePlaylists = computed(() => store.getters.getHidePlaylists)
 
 /**
@@ -344,16 +282,6 @@ const hidePlaylists = computed(() => store.getters.getHidePlaylists)
  */
 function updateHidePlaylists(value) {
   store.dispatch('updateHidePlaylists', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideLiveChat = computed(() => store.getters.getHideLiveChat)
-
-/**
- * @param {boolean} value
- */
-function updateHideLiveChat(value) {
-  store.dispatch('updateHideLiveChat', value)
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */
@@ -374,26 +302,6 @@ const hideVideoDescription = computed(() => store.getters.getHideVideoDescriptio
  */
 function updateHideVideoDescription(value) {
   store.dispatch('updateHideVideoDescription', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideComments = computed(() => store.getters.getHideComments)
-
-/**
- * @param {boolean} value
- */
-function updateHideComments(value) {
-  store.dispatch('updateHideComments', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideCommentPhotos = computed(() => store.getters.getHideCommentPhotos)
-
-/**
- * @param {boolean} value
- */
-function updateHideCommentPhotos(value) {
-  store.dispatch('updateHideCommentPhotos', value)
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */
@@ -424,16 +332,6 @@ const hideSharingActions = computed(() => store.getters.getHideSharingActions)
  */
 function updateHideSharingActions(value) {
   store.dispatch('updateHideSharingActions', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideChapters = computed(() => store.getters.getHideChapters)
-
-/**
- * @param {boolean} value
- */
-function updateHideChapters(value) {
-  store.dispatch('updateHideChapters', value)
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */

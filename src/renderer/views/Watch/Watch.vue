@@ -31,15 +31,9 @@
           :thumbnail="thumbnail"
           :video-id="videoId"
           :channel-id="channelId"
-          :chapters="videoChapters"
-          :current-chapter-index="videoCurrentChapterIndex"
-          :chapters-src="chaptersSrc"
           :title="videoTitle"
           :theatre-possible="theatrePossible"
           :use-theatre-mode="useTheatreMode"
-          :autoplay-possible="autoplayPossible"
-          :autoplay-enabled="autoplayEnabled"
-          :watching-playlist="watchingPlaylist"
           :vr-projection="vrProjection"
           :start-in-fullscreen="startNextVideoInFullscreen"
           :start-in-fullwindow="startNextVideoInFullwindow"
@@ -49,13 +43,9 @@
           class="videoPlayer"
           @error="handlePlayerError"
           @loaded="handleVideoLoaded"
-          @timeupdate="updateCurrentChapter"
           @ended="handleVideoEnded"
           @toggle-theatre-mode="useTheatreMode = !useTheatreMode"
-          @toggle-autoplay="toggleAutoplay"
           @playback-rate-updated="updatePlaybackRate"
-          @skip-to-next="handleSkipToNext"
-          @skip-to-prev="handleSkipToPrev"
           @player-reload-requested="onSabrReloadRequested"
         />
         <youtube-fallback-player
@@ -172,15 +162,6 @@
         @reload-player="onManualReloadRequested"
         @toggle-youtube-player="toggleYoutubePlayer"
       />
-      <watch-video-chapters
-        v-if="!hideChapters && !isLoading && videoChapters.length > 0"
-        :chapters="videoChapters"
-        :current-chapter-index="videoCurrentChapterIndex"
-        :kind="videoChaptersKind"
-        class="watchVideo"
-        :class="{ theatreWatchVideo: useTheatreMode }"
-        @timestamp-event="changeTimestamp"
-      />
       <watch-video-description
         v-if="!isLoading && !hideVideoDescription"
         :description="videoDescription"
@@ -190,53 +171,6 @@
         class="watchVideo"
         :class="{ theatreWatchVideo: useTheatreMode }"
         @timestamp-event="changeTimestamp"
-      />
-      <CommentSection
-        v-if="!isLoading && !isLive && !hideComments"
-        :id="videoId"
-        class="watchVideo"
-        :class="{ theatreWatchVideo: useTheatreMode }"
-        :channel-thumbnail="channelThumbnail"
-        :channel-name="channelName"
-        :video-player-ready="videoPlayerLoaded"
-        @timestamp-event="changeTimestamp"
-      />
-    </div>
-    <div
-      v-if="(isFamilyFriendly || !showFamilyFriendlyOnly)"
-      class="sidebarArea"
-    >
-      <watch-video-live-chat
-        v-if="!isLoading && !thumbnailOnly && !hideLiveChat && (isLive || isUpcoming)"
-        :live-chat="liveChat"
-        :video-id="videoId"
-        :channel-id="channelId"
-        class="watchVideoSideBar watchVideoPlaylist"
-        :class="{ theatrePlaylist: useTheatreMode }"
-      />
-      <watch-video-playlist
-        v-if="watchingPlaylist"
-        v-show="!isLoading"
-        ref="watchVideoPlaylist"
-        :watch-view-loading="isLoading"
-        :playlist-id="playlistId"
-        :playlist-type="playlistType"
-        :video-id="videoId"
-        :playlist-item-id="playlistItemId"
-        class="watchVideoSideBar watchVideoPlaylist"
-        :class="{ theatrePlaylist: useTheatreMode }"
-        @pause-player="pausePlayer"
-      />
-      <watch-video-recommendations
-        v-if="!isLoading && !thumbnailOnly && !hideRecommendedVideos"
-        :data="recommendedVideos"
-        class="watchVideoSideBar watchVideoRecommendations"
-        :class="{
-          theatreRecommendations: useTheatreMode,
-          watchVideoRecommendationsLowerCard: watchingPlaylist || isLive,
-          watchVideoRecommendationsNoCard: !watchingPlaylist || !isLive
-        }"
-        @pause-player="pausePlayer"
       />
     </div>
   </div>

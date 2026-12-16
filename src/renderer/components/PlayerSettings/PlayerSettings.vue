@@ -43,19 +43,6 @@
       </div>
       <div class="switchColumn">
         <FtToggleSwitch
-          :label="t('Settings.Player Settings.Play Next Video')"
-          :compact="true"
-          :disabled="hideRecommendedVideos"
-          :default-value="playNextVideo"
-          @change="updatePlayNextVideo"
-        />
-        <FtToggleSwitch
-          :label="t('Settings.Player Settings.Autoplay Playlists')"
-          :compact="true"
-          :default-value="autoplayPlaylists"
-          @change="updateAutoplayPlaylists"
-        />
-        <FtToggleSwitch
           :label="t('Settings.Player Settings.Autoplay Videos')"
           :compact="true"
           :default-value="autoplayVideos"
@@ -112,24 +99,6 @@
       />
     </FtFlexBox>
     <FtFlexBox>
-      <FtSlider
-        :label="t('Settings.Player Settings.Next Video Interval')"
-        :default-value="defaultInterval"
-        :min-value="0"
-        :max-value="60"
-        :step="1"
-        value-extension="s"
-        @change="updateDefaultInterval"
-      />
-      <FtSlider
-        :label="t('Settings.Player Settings.Autoplay Interruption Timer')"
-        :default-value="defaultAutoplayInterruptionIntervalHours"
-        :min-value="1"
-        :max-value="12"
-        :step="1"
-        value-extension="h"
-        @change="updateDefaultAutoplayInterruptionIntervalHours"
-      />
       <FtSlider
         :label="t('Settings.Player Settings.Fast-Forward / Rewind Interval')"
         :default-value="defaultSkipInterval"
@@ -334,29 +303,6 @@ function updateVideoSkipMouseScroll(value) {
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */
-const playNextVideo = computed(() => store.getters.getPlayNextVideo)
-
-/**
- * @param {boolean} value
- */
-function updatePlayNextVideo(value) {
-  store.dispatch('updatePlayNextVideo', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideRecommendedVideos = computed(() => store.getters.getHideRecommendedVideos)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const autoplayPlaylists = computed(() => store.getters.getAutoplayPlaylists)
-
-/**
- * @param {boolean} value
- */
-function updateAutoplayPlaylists(value) {
-  store.dispatch('updateAutoplayPlaylists', value)
-}
-
-/** @type {import('vue').ComputedRef<boolean>} */
 const autoplayVideos = computed(() => store.getters.getAutoplayVideos)
 
 /**
@@ -522,28 +468,6 @@ const videoPlaybackRateIntervalString = computed(() => store.getters.getVideoPla
  */
 function updateVideoPlaybackRateInterval(value) {
   store.dispatch('updateVideoPlaybackRateInterval', parseFloat(value))
-}
-
-/** @type {import('vue').ComputedRef<number>} */
-const defaultInterval = computed(() => store.getters.getDefaultInterval)
-
-/**
- * @param {number} value
- */
-function updateDefaultInterval(value) {
-  store.dispatch('updateDefaultInterval', value)
-}
-
-/** @type {import('vue').ComputedRef<number>} */
-const defaultAutoplayInterruptionIntervalHours = computed(() => {
-  return store.getters.getDefaultAutoplayInterruptionIntervalHours
-})
-
-/**
- * @param {number} value
- */
-function updateDefaultAutoplayInterruptionIntervalHours(value) {
-  store.dispatch('updateDefaultAutoplayInterruptionIntervalHours', value)
 }
 
 /** @type {import('vue').ComputedRef<number>} */

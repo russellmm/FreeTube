@@ -11,17 +11,6 @@
           appearance="result"
         />
       </FtCard>
-      <CommentSection
-        v-if="!hideComments"
-        :id="post.postId"
-        :channel-name="post.author"
-        :post-author-id="authorId"
-        :video-player-ready="false"
-        :force-state="null"
-        :is-post-comments="true"
-        :channel-thumbnail="post.authorThumbnails[0].url"
-        :show-sort-by="backendPreference == 'local'"
-      />
     </template>
   </div>
 </template>
@@ -34,7 +23,6 @@ import { useI18n } from 'vue-i18n'
 import FtCard from '../components/ft-card/ft-card.vue'
 import FtCommunityPost from '../components/FtCommunityPost/FtCommunityPost.vue'
 import FtLoader from '../components/FtLoader/FtLoader.vue'
-import CommentSection from '../components/CommentSection/CommentSection.vue'
 
 import store from '../store/index'
 
@@ -60,11 +48,6 @@ const backendPreference = computed(() => {
 /** @type {import('vue').ComputedRef<boolean>} */
 const backendFallback = computed(() => {
   return store.getters.getBackendFallback
-})
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const hideComments = computed(() => {
-  return store.getters.getHideComments
 })
 
 onMounted(async () => {
